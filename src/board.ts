@@ -6,6 +6,8 @@ import type { Item, Store } from "./store";
 import { h, toast } from "./ui";
 
 const LIMIT = 3000;
+// lebar tampil maksimum, juga mengecilkan item lama
+const MAX_WIDTH = { letter: 110, drawing: 220, sticker: 120 };
 let store: Store;
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
@@ -171,7 +173,7 @@ export function upsert(item: Item) {
   const art = h("div", { class: "art" }, node);
   const el = h(
     "div",
-    { class: `item item-${item.type}`, tabindex: 0, role: "button", "aria-label": label, style: `--w:${clamp(item.w, 40, 600)}px;--rot:${clamp(item.rot, -30, 30)}deg` },
+    { class: `item item-${item.type}`, tabindex: 0, role: "button", "aria-label": label, style: `--w:${clamp(item.w, 40, MAX_WIDTH[item.type])}px;--rot:${clamp(item.rot, -30, 30)}deg` },
     h("div", { class: "pop" }, art),
   );
   const record = { item, el };

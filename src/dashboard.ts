@@ -2,7 +2,7 @@ import { currentUser, signOut, type User } from "./auth";
 import { online } from "./backend";
 import { DEFAULTS, PHOTO_STYLES, type PageConfig, type PhotoStyle } from "./config";
 import { renderHero } from "./hero";
-import { icon } from "./icons";
+import { icon, styleIcon } from "./icons";
 import { deletePage, MAX_PAGES, myPages, savePage, slugify, SLUG_RE, type Page } from "./pages";
 import { shareModal } from "./share";
 import { loadPhoto } from "./stickers";
@@ -97,7 +97,8 @@ function editor(root: HTMLElement, user: User, page?: Page) {
     const count = PHOTO_STYLES[config.photoStyle][1];
     slots.replaceChildren(...Array.from({ length: count }, (_, i) => {
       const input = h("input", { type: "file", accept: "image/png,image/jpeg,image/webp" });
-      const label = h("span", {}, config.photos[i] ? `Ganti foto ${i + 1}` : `Pilih foto ${i + 1}`);
+      const label = h("span", {}, config.photos[i] ? `Ganti ${i + 1}` : `Foto ${i + 1}`);
+      const thumb = config.photos[i] ? h("img", { src: config.photos[i], alt: "" }) : icon("plus");
       input.addEventListener("change", async () => {
         const file = input.files?.[0];
         if (!file) return;
@@ -120,15 +121,19 @@ function editor(root: HTMLElement, user: User, page?: Page) {
         }
         drawSlots();
       });
-      return h("label", { class: "file-pick" }, input, label);
+      return h("label", { class: "file-pick slot" }, input, thumb, label);
     }));
   };
 
-  const styles = choices("Gaya foto", Object.entries(PHOTO_STYLES).map(([id, [title]]) => ({ id: id as PhotoStyle, title, content: title })), config.photoStyle, (id) => {
+  const styles = choices("Gaya foto", Object.entries(PHOTO_STYLES).map(([id, [title]]) => ({ id: id as PhotoStyle, title, content: styleIcon(id as PhotoStyle) })), config.photoStyle, (id) => {
     config.photoStyle = id;
     drawSlots();
     redraw();
-  }, "chips");
+  }, "styles");
+  styles.querySelectorAll("button").forEach((b) => {
+    b.dataset.tip = b.title;
+    b.removeAttribute("title");
+  });
 
   const submit = h("button", { type: "submit", class: "btn dark big" }, page ? "Simpan perubahan" : "Create birthday page ✨");
   const form = h("form", { class: "editor-form" },
@@ -137,9 +142,6 @@ function editor(root: HTMLElement, user: User, page?: Page) {
     field("Subjudul", "subtitle", 120),
     field("Caption foto", "caption", 40),
     h("label", {}, `Link halaman: ${location.host}/u/…`, slugInput),
-    h("div", {}, "Gaya foto", styles),
-    h("p", { class: "muted small" }, "“Tanpa background” memotong otomatis saat foto dipilih. Kalau baru ganti gaya, pilih ulang fotonya."),
-    slots,
     submit,
   );
   form.addEventListener("submit", async (e) => {
@@ -163,5 +165,11 @@ function editor(root: HTMLElement, user: User, page?: Page) {
 
   drawSlots();
   redraw();
-  return h("section", { class: "editor" }, h("h2", {}, page ? `Ubah halaman ${page.name}` : "Halaman ucapan baru"), preview, form);
+  const studio = h("div", { class: "photo-studio" },
+    h("div", { class: "panel" }, h("span", { class: "panel-title" }, "Gaya"), styles),
+    preview,
+    h("div", { class: "panel" }, h("span", { class: "panel-title" }, "Foto"), slots),
+  );
+  const note = h("p", { class: "muted small" }, "“Tanpa background” memotong otomatis saat foto dipilih. Kalau baru ganti gaya, pilih ulang fotonya.");
+  return h("section", { class: "editor" }, h("h2", {}, page ? `Ubah halaman ${page.name}` : "Halaman ucapan baru"), studio, note, form);
 }

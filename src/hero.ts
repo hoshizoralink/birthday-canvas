@@ -16,7 +16,8 @@ export function photoBlock(config: PageConfig) {
   const shots = Array.from({ length: count }, (_, i) => photo(config.photos[i]));
   const caption = h("figcaption", {}, config.caption);
   if (style === "stack") {
-    return h("figure", { class: "frame frame-stack" }, ...shots.map((s, i) => h("div", { class: "card" }, s, i === 0 ? caption : h("figcaption", {}, " "))).reverse());
+    // foto 1 = depan kiri, foto 2 = atas, foto 3 = kanan bawah
+    return h("figure", { class: "frame frame-stack" }, ...shots.map((s, i) => h("div", { class: `card card-${i + 1}` }, s, i === 0 ? caption : null)));
   }
   return h("figure", { class: `frame frame-${style}` }, style === "polaroid" || style === "strip" ? h("span", { class: "tape" }) : null, ...shots, caption);
 }

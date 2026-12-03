@@ -1,3 +1,4 @@
+import { FONTS, type FontId } from "./envelope";
 import { choices, h, modal, toast, trimCanvas } from "./ui";
 
 const W = 1200;
@@ -10,12 +11,20 @@ const BRUSHES = {
   pena: { title: "Pena", size: 5, alpha: 1 },
   cat: { title: "Cat air", size: 55, alpha: 0.45 },
   spray: { title: "Semprot", size: 60, alpha: 1 },
+  teks: { title: "Teks", size: 30, alpha: 1 },
   hapus: { title: "Penghapus", size: 40, alpha: 1 },
 } as const;
 type BrushId = keyof typeof BRUSHES;
 
 // Ikon garis orisinal, viewBox 24x24
+const FAMILIES: Record<FontId, string> = {
+  tangan: '"Caveat", cursive',
+  santai: '"Shantell Sans", cursive',
+  ketik: '"Special Elite", monospace',
+};
+
 const ICONS: Record<BrushId, string> = {
+  teks: '<path d="M5 7V4h14v3M12 4v16M9 20h6"/>',
   crayon: '<path d="M4 20l1-5L15 5l4 4L9 19z"/><path d="M13 7l4 4M5 15l4 4"/>',
   pensil: '<path d="M4 20l2-6L16 4a2.8 2.8 0 014 4L10 18z"/><path d="M6 14l4 4M14 6l4 4M4 20l3-1"/>',
   spidol: '<path d="M9 11l7-7 4 4-7 7zM9 11l-2 5 1 1 5-2M7 16l-3 4h5l-1-3"/>',
@@ -63,6 +72,79 @@ export function openStudio(onDone: (image: string, width: number) => Promise<boo
   let pointer: number | null = null;
   const undoStack: ImageData[] = [];
   const redoStack: ImageData[] = [];
+
+  // ---- Alat teks: kotak ketik melayang, baru dicetak ke kanvas saat selesai ----
+  let font: FontId = "tangan";
+  let pending: { x: number; y: number; box: HTMLDivElement; input: HTMLTextAreaElement } | null = null;
+  const fontPx = () => 16 + size * 1.6; // dalam piksel kanvas
+
+  function layoutText() {
+    if (!pending) return;
+    const scale = live.clientWidth / W;
+    const { x, y, box, input } = pending;
+    box.style.left = `${(x / W) * 100}%`;
+    box.style.top = `${(y / H) * 100}%`;
+    Object.assign(input.style, { fontFamily: FAMILIES[font], fontSize: `${fontPx() * scale}px`, color });
+    input.style.width = input.style.height = "0";
+    input.style.width = `${input.scrollWidth + fontPx() * scale}px`;
+    input.style.height = `${input.scrollHeight}px`;
+  }
+
+  function cancelText() {
+    pending?.box.remove();
+    pending = null;
+  }
+
+  function commitText() {
+    if (!pending) return;
+    const { x, y, input } = pending;
+    const lines = input.value.trimEnd().split("\n");
+    cancelText();
+    if (!lines.join("").trim()) return;
+    remember();
+    const px = fontPx();
+    baseCtx.font = `${px}px ${FAMILIES[font]}`;
+    baseCtx.fillStyle = color;
+    baseCtx.textBaseline = "middle";
+    lines.forEach((line, i) => baseCtx.fillText(line, x, y + px * 1.2 * (i + 0.5)));
+  }
+
+  function startText(at: { x: number; y: number }) {
+    commitText();
+    const input = h("textarea", { maxlength: 200, wrap: "off", rows: 1, placeholder: "Ketik…", "aria-label": "Teks di gambar" });
+    const grip = h("button", { type: "button", class: "grip", "aria-label": "Geser teks" }, "✥ geser");
+    const done = h("button", { type: "button", class: "grip", onclick: () => commitText() }, "✓ selesai");
+    const box = h("div", { class: "text-box" }, h("div", { class: "text-tools" }, grip, done), input);
+    pending = { x: at.x, y: at.y, box, input };
+    live.parentElement!.append(box);
+    input.addEventListener("input", layoutText);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        cancelText();
+      } else if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        commitText();
+      }
+      e.stopPropagation(); // Ctrl+Z di sini milik kotak teks
+    });
+    grip.addEventListener("pointerdown", (down) => {
+      grip.setPointerCapture(down.pointerId);
+      const from = toLocal(down);
+      const origin = { x: pending!.x, y: pending!.y };
+      const move = (e: PointerEvent) => {
+        if (!pending) return;
+        const now = toLocal(e);
+        pending.x = Math.max(0, Math.min(W - 40, origin.x + now.x - from.x));
+        pending.y = Math.max(0, Math.min(H - 40, origin.y + now.y - from.y));
+        layoutText();
+      };
+      grip.addEventListener("pointermove", move);
+      grip.addEventListener("lostpointercapture", () => grip.removeEventListener("pointermove", move), { once: true });
+    });
+    layoutText();
+    input.focus();
+  }
 
   const snapshot = () => baseCtx.getImageData(0, 0, W, H);
   const remember = () => {
@@ -138,6 +220,10 @@ export function openStudio(onDone: (image: string, width: number) => Promise<boo
 
   live.addEventListener("pointerdown", (e) => {
     if (pointer !== null || e.button !== 0) return;
+    if (brush === "teks") {
+      e.preventDefault(); // supaya fokus tetap di kotak teks
+      return startText(toLocal(e));
+    }
     pointer = e.pointerId;
     live.setPointerCapture(pointer);
     remember();
@@ -166,16 +252,22 @@ export function openStudio(onDone: (image: string, width: number) => Promise<boo
   live.addEventListener("pointercancel", end);
 
   const slider = h("input", { type: "range", min: 2, max: 100, value: size, "aria-label": "Ukuran kuas" });
-  slider.addEventListener("input", () => (size = Number(slider.value)));
+  slider.addEventListener("input", () => { size = Number(slider.value); layoutText(); });
   const custom = h("input", { type: "color", value: color, title: "Warna lain", "aria-label": "Warna lain" });
-  custom.addEventListener("input", () => (color = custom.value));
+  custom.addEventListener("input", () => { color = custom.value; layoutText(); });
+  const fonts = choices("Huruf", Object.entries(FONTS).map(([id, title]) => ({ id: id as FontId, title, content: title })), font, (id) => {
+    font = id;
+    layoutText();
+  }, "chips fonts");
+  fonts.hidden = true;
 
   const button = (label: string, onclick: () => void, cls = "btn") => h("button", { type: "button", class: cls, onclick }, label);
   const send = button("Tempel ke kanvas", async () => {
+    commitText();
     const trimmed = trimCanvas(base);
-    if (!trimmed) return toast("Gambar dulu sesuatu ya");
+    if (!trimmed) return toast("Gambar atau tulis sesuatu dulu ya");
     send.disabled = true;
-    const ok = await onDone(trimmed.toDataURL("image/webp", 0.9), Math.max(90, Math.min(420, trimmed.width * 0.35)));
+    const ok = await onDone(trimmed.toDataURL("image/webp", 0.9), Math.max(50, Math.min(220, trimmed.width * 0.2)));
     if (ok) close();
     else send.disabled = false;
   }, "btn dark");
@@ -183,25 +275,31 @@ export function openStudio(onDone: (image: string, width: number) => Promise<boo
   body.append(
     h("h2", {}, "Studio gambar"),
     choices("Media gambar", Object.entries(BRUSHES).map(([id, b]) => ({ id: id as BrushId, title: b.title, content: icon(id as BrushId) })), brush, (id) => {
+      commitText();
       brush = id;
+      fonts.hidden = id !== "teks";
+      live.classList.toggle("typing", id === "teks");
+      live.title = id === "teks" ? "Klik untuk mulai mengetik" : "";
       size = BRUSHES[id].size;
       slider.value = String(size);
     }, "brushes"),
     h("div", { class: "drawing-stage" }, h("div", { class: "drawing-paper" }, base, live)),
-    choices("Warna", COLORS.map((c) => ({ id: c, title: c, style: `background:${c}` })), color, (c) => { color = c; custom.value = c; }, "dots"),
+    choices("Warna", COLORS.map((c) => ({ id: c, title: c, style: `background:${c}` })), color, (c) => { color = c; custom.value = c; layoutText(); }, "dots"),
     h("div", { class: "actions wrap studio-actions" },
+      fonts,
       custom,
       slider,
-      button("↶ Undo", () => step(undoStack, redoStack)),
-      button("↷ Redo", () => step(redoStack, undoStack)),
+      button("↶ Undo", () => { commitText(); step(undoStack, redoStack); }),
+      button("↷ Redo", () => { commitText(); step(redoStack, undoStack); }),
       button("Isi latar", () => {
+        commitText();
         remember();
         baseCtx.globalCompositeOperation = "destination-over";
         baseCtx.fillStyle = color;
         baseCtx.fillRect(0, 0, W, H);
         baseCtx.globalCompositeOperation = "source-over";
       }),
-      button("Bersihkan", () => { remember(); baseCtx.clearRect(0, 0, W, H); }),
+      button("Bersihkan", () => { cancelText(); remember(); baseCtx.clearRect(0, 0, W, H); }),
       send,
     ),
   );

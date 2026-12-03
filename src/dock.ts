@@ -11,7 +11,7 @@ export function mountDock(recipient: string, share: { url: string; text: string 
     h("button", { type: "button", class: `die ${tone}`, "aria-label": label, onclick }, icon(name), h("span", { class: "label" }, label));
   document.getElementById("dock")!.replaceChildren(
     button("Ke foto", "home", "white", goHome),
-    button("Surat", "letter", "pink", () => composeLetter(recipient, (data) => addItem("letter", data, 150))),
+    button("Surat", "letter", "pink", () => composeLetter(recipient, (data) => addItem("letter", data, 105))),
     button("Gambar", "draw", "yellow", () => openStudio((image, w) => addItem("drawing", { image }, w))),
     button("Stiker", "sticker", "blue", () => openStickerPicker((data, w) => addItem("sticker", data, w))),
     button("Bagikan", "share", "green icon-only", () => shareModal(share.url, share.text)),

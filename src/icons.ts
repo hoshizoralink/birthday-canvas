@@ -21,3 +21,17 @@ export function icon(name: keyof typeof PATHS) {
   el.innerHTML = `<svg viewBox="0 0 24 24"><path d="${PATHS[name]}"/></svg>`;
   return el;
 }
+
+const STYLE_ART = {
+  polaroid: '<path d="M5 3h14v18H5zM7 5h10v11H7z"/>',
+  strip: '<path d="M7 2h10v20H7zM9 4h6v4H9zM9 10h6v4H9zM9 16h6v4H9z"/>',
+  plain: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M5 18l5-6 4 4 2-2 3 4M15 9h.01"/>',
+  cutout: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-9 15-9 16 0"/><path d="M3 7V3h4M17 3h4v4"/>',
+  stack: '<path d="M8 2l10 2-1 7M2 10l10-1 1 11-10 1zM15 12l7 1-1 9-8-1"/>',
+} as const;
+
+export function styleIcon(name: keyof typeof STYLE_ART) {
+  const el = h("span", { class: "ico", "aria-hidden": "true" });
+  el.innerHTML = `<svg viewBox="0 0 24 24">${STYLE_ART[name]}</svg>`;
+  return el;
+}

@@ -219,11 +219,13 @@ input[type=search] { width: 100%; padding: 9px 14px; border: 1px solid rgba(0,0,
 .frame-cutout { width: 300px; }
 .frame-cutout .photo { aspect-ratio: auto; min-height: 220px; background: none; overflow: visible; }
 .frame-cutout img { height: auto; max-height: 380px; object-fit: contain; filter: drop-shadow(0 14px 12px rgba(0,0,0,.22)); }
-.frame-stack { width: 270px; height: 340px; }
-.frame-stack .card { position: absolute; inset: 0; background: #fff; padding: 14px 14px 8px; box-shadow: 0 10px 24px -10px rgba(0,0,0,.35); }
-.frame-stack .card:nth-child(1) { rotate: -9deg; translate: -22px 6px; }
-.frame-stack .card:nth-child(2) { rotate: 8deg; translate: 22px 2px; }
-.frame-stack .card:nth-child(3) { rotate: -1deg; }
+.hero:has(.frame-stack) { width: 460px; }
+.frame-stack { width: 450px; height: 400px; }
+.frame-stack .card { position: absolute; width: 205px; padding: 11px 11px 36px; background: #fdfcfa; box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 12px 24px -8px rgba(0,0,0,.35); }
+.frame-stack .card-1 { z-index: 3; left: 20px; top: 139px; rotate: -10deg; }
+.frame-stack .card-2 { z-index: 2; left: 133px; top: 6px; rotate: -11deg; }
+.frame-stack .card-3 { z-index: 1; left: 231px; top: 168px; rotate: 6deg; }
+.frame-stack figcaption { position: absolute; left: 4px; right: 4px; bottom: 0; padding: 0; font-size: 22px; line-height: 36px; white-space: nowrap; overflow: hidden; }
 
 /* Homepage */
 .hero.headline { width: min(520px, 90vw); }
@@ -263,3 +265,38 @@ body.document { overflow: auto; background: var(--paper) radial-gradient(rgba(31
 body.document #credit { position: static; text-align: center; padding-bottom: 12px; translate: none; }
 @media (max-width: 1100px) { #credit { bottom: auto; top: 62px; right: 12px; translate: none; } #hint { display: none; } }
 .frame-strip figcaption { font-size: 21px; }
+
+/* Alat teks di studio */
+.drawing-paper .live.typing { cursor: text; }
+.text-box { position: absolute; z-index: 2; }
+.text-box textarea { display: block; min-width: 70px; padding: 0; border: 0; outline: 1.5px dashed rgba(31,30,27,.45); background: transparent; resize: none; overflow: hidden; line-height: 1.2; white-space: pre; }
+.text-tools { position: absolute; bottom: calc(100% + 6px); left: 0; display: flex; gap: 4px; }
+.grip { border: 0; border-radius: 99px; padding: 3px 9px; font-size: 11px; white-space: nowrap; background: var(--ink); color: #fff; touch-action: none; }
+.grip:first-child { cursor: move; }
+.choices.fonts[hidden] { display: none; }
+
+/* Dashboard: gaya | pratinjau | foto */
+.sheet:has(.editor) { width: min(860px, calc(100% - 28px)); }
+.photo-studio { display: grid; grid-template-columns: 64px minmax(0,1fr) 112px; gap: 12px; align-items: stretch; }
+.panel { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.panel-title { font-size: 13px; color: var(--muted); }
+.choices.styles { flex-direction: column; flex-wrap: nowrap; }
+.styles button { position: relative; display: grid; place-items: center; width: 46px; height: 46px; }
+.styles button[aria-checked="true"] { background: var(--ink); color: #fff; }
+.styles .ico svg { width: 26px; height: 26px; }
+.styles button::after { content: attr(data-tip); position: absolute; left: calc(100% + 10px); top: 50%; translate: 0 -50%; z-index: 5; padding: 4px 10px; border-radius: 99px;
+  background: var(--ink); color: #fff; font-size: 12px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s; }
+.styles button:hover::after, .styles button:focus-visible::after { opacity: 1; }
+.panel:first-child { position: relative; z-index: 2; }
+.slots .file-pick.slot { flex-direction: column; gap: 4px; width: 100px; padding: 8px; font-size: 12px; text-align: center; }
+.slot img { width: 68px; height: 68px; object-fit: cover; border-radius: 10px; }
+.preview .hero:has(.frame-stack) { zoom: .56; }
+
+@media (max-width: 640px) {
+  .photo-studio { grid-template-columns: minmax(0,1fr); }
+  .photo-studio .preview { order: -1; height: 340px; }
+  .choices.styles, .slots { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+  .styles button::after { display: none; }
+  .preview .hero { zoom: .5; }
+  .preview .hero:has(.frame-stack) { zoom: .44; }
+}

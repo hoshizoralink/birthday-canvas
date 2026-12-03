@@ -67,7 +67,7 @@ export function openStickerPicker(onDone: (data: Record<string, string>, width: 
       const q = search.value.trim().toLowerCase();
       grid.replaceChildren(
         ...ALL.filter((d) => !q || `${d.id} ${d.name}`.toLowerCase().includes(q)).map((d) => {
-          const b = h("button", { type: "button", title: d.name, "aria-label": d.name, onclick: () => send(tint ? { sticker: d.id, color: tint } : { sticker: d.id }, 110) });
+          const b = h("button", { type: "button", title: d.name, "aria-label": d.name, onclick: () => send(tint ? { sticker: d.id, color: tint } : { sticker: d.id }, 72) });
           b.innerHTML = stickerSvg(d.id, tint)!;
           return b;
         }),
@@ -161,7 +161,7 @@ export function openStickerPicker(onDone: (data: Record<string, string>, width: 
       border = toggle.checked;
       if (current) show();
     });
-    stick.addEventListener("click", () => send({ image: result().toDataURL("image/webp", 0.88) }, 180));
+    stick.addEventListener("click", () => send({ image: result().toDataURL("image/webp", 0.88) }, 110));
 
     content.replaceChildren(picker, preview, status, h("label", { class: "check" }, toggle, " Garis tepi putih"), h("div", { class: "actions wrap" }, cut, undo, stick));
   };
