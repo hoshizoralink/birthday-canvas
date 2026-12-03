@@ -1,0 +1,21 @@
+{
+  "name": "kado-kanvas",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@imgly/background-removal": "1.7.0",
+    "@supabase/supabase-js": "^2.120.0",
+    "onnxruntime-web": "1.21.0",
+    "trazo-stickers": "^0.6.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}
