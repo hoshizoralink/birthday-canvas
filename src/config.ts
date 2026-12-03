@@ -1,9 +1,29 @@
-// Ubah bagian ini untuk orang yang berulang tahun.
-export const CONFIG = {
-  name: "Aralie Abigail Rachel",
+export const PHOTO_STYLES = {
+  polaroid: ["Polaroid", 1],
+  strip: ["Strip 3 foto", 3],
+  plain: ["Foto polos", 1],
+  cutout: ["Tanpa background", 1],
+  stack: ["Tumpukan", 3],
+} as const;
+export type PhotoStyle = keyof typeof PHOTO_STYLES;
+
+export interface PageConfig {
+  name: string;
+  title: string;
+  subtitle: string;
+  caption: string;
+  photoStyle: PhotoStyle;
+  photos: string[];
+}
+
+/** Isi awal form halaman baru di dashboard. */
+export const DEFAULTS: PageConfig = {
+  name: "",
   title: "Selamat Ulang Tahun!",
-  subtitle: "Hari Baik untuk Orang Baik",
+  subtitle: "Tulis surat, gambar sesuatu, atau tempel stiker.",
   caption: "hari spesialmu ♡",
-  /** Taruh foto di folder public/, contoh "photo.jpg". Kosong = placeholder. */
-  photo: "ayayi.jpg",
+  photoStyle: "polaroid",
+  photos: [],
 };
+
+export const SITE_NAME = "Kado Kanvas";

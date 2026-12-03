@@ -1,55 +1,78 @@
 import "./style.css";
-import { addItem, goHome, tidy, upsert, visitRandom } from "./board";
-import { CONFIG } from "./config";
-import { openStudio } from "./draw";
-import { composeLetter } from "./letter";
-import { openStickerPicker, stickerSvg } from "./stickers";
-import { store } from "./store";
+import { authModal, currentUser } from "./auth";
+import { SITE_NAME } from "./config";
+import { icon } from "./icons";
 import { h, toast } from "./ui";
 
-document.title = `${CONFIG.title} ${CONFIG.name}`;
+const $ = (id: string) => document.getElementById(id)!;
+const path = location.pathname.replace(/\/+$/, "") || "/";
+const slug = /^\/u\/([a-z0-9-]{3,40})$/.exec(path)?.[1];
 
-// ---------- Polaroid di tengah ----------
-const photo = h("div", { class: "photo" });
-if (CONFIG.photo) {
-  photo.append(h("img", { src: `${import.meta.env.BASE_URL}${CONFIG.photo}`, alt: `Foto ${CONFIG.name}`, draggable: "false" }));
-} else {
-  photo.innerHTML = stickerSvg("party-popper") ?? stickerSvg("crown") ?? "";
+const source = import.meta.env.VITE_SOURCE_URL as string | undefined;
+if (source?.startsWith("https://")) $("credit").append(" · ", h("a", { href: source, target: "_blank", rel: "noopener" }, "source code (AGPL-3.0)"));
+
+function showDocument(...children: Node[]) {
+  document.body.className = "document";
+  const root = h("main", { class: "sheet" }, ...children);
+  $("viewport").replaceWith(root);
+  $("dock").remove();
+  $("hint").remove();
+  return root;
 }
-document.getElementById("world")!.append(
-  h("section", { class: "hero" },
-    h("h1", {}, CONFIG.title, h("br"), CONFIG.name),
-    h("figure", { class: "polaroid" }, h("span", { class: "tape" }), photo, h("figcaption", {}, CONFIG.caption)),
-    h("p", {}, CONFIG.subtitle),
-  ),
-);
 
-// ---------- Dock ----------
-const btn = (cls: string, label: string, icon: string, onclick: () => void) =>
-  h("button", { type: "button", class: cls, "aria-label": label, title: label, onclick }, h("span", { class: "icon", "aria-hidden": "true" }, icon), h("span", { class: "label" }, label));
+const notFound = (message: string) =>
+  void showDocument(h("h1", {}, message), h("p", {}, h("a", { class: "die pink", href: "/" }, icon("home"), "Ke beranda")));
 
-document.getElementById("dock")!.append(
-  btn("pill", "Ke foto", "🎂", goHome),
-  h("div", { class: "channel" },
-    btn("tool", "Surat", "💌", () => composeLetter((data) => addItem("letter", data, 150))),
-    btn("tool", "Gambar", "🎨", () => openStudio((image, w) => addItem("drawing", { image }, w))),
-    btn("tool", "Stiker", "⭐", () => openStickerPicker((data, w) => addItem("sticker", data, w))),
-  ),
-  btn("pill round", "Kejutan acak", "🎲", visitRandom),
-  btn("pill dark", "Rapikan", "✨", tidy),
-);
+async function home() {
+  const [{ mountBoard }, { mountDock }, { localStore }, { DEMO_ITEMS }] = await Promise.all([import("./board"), import("./dock"), import("./store"), import("./seed")]);
+  document.title = `${SITE_NAME} — kanvas ucapan ulang tahun`;
+  const user = await currentUser();
 
-store.list().then(
-  (list) => {
-    list.forEach(upsert);
-    store.subscribe(upsert);
-    if (store.mode === "demo") toast("Mode demo: isi kanvas hanya tersimpan di browser ini");
-  },
-  (error) => {
-    console.error(error);
-    toast("Gagal memuat kanvas. Cek koneksi atau konfigurasi Supabase.");
-  },
-);
+  $("world").append(
+    h("section", { class: "hero headline" },
+      h("h1", {}, "Satu kanvas, penuh ucapan untuk dia."),
+      h("p", {}, "Buat halaman ulang tahun, bagikan link-nya, lalu biarkan teman-temannya menulis surat, menggambar, dan menempel stiker."),
+      h("p", { class: "muted small" }, "Ini kanvas demo. Coba saja, isinya hanya tersimpan di browsermu."),
+    ),
+  );
+  document.body.append(
+    h("nav", { class: "topbar", "aria-label": "Akun" },
+      ...(user
+        ? [h("a", { class: "die pink", href: "/dashboard" }, icon("user"), "Dashboard")]
+        : [
+            h("button", { type: "button", class: "die white", onclick: () => authModal("login") }, "Masuk"),
+            h("button", { type: "button", class: "die pink", onclick: () => authModal("signup") }, "Daftar"),
+          ]),
+    ),
+  );
+  mountDock("kamu", { url: location.origin, text: "Bikin kanvas ucapan ulang tahun di sini:" });
+  await mountBoard(localStore("home-demo", DEMO_ITEMS));
+  if (!user && new URLSearchParams(location.search).has("login")) authModal("login");
+}
 
-const hint = document.getElementById("hint")!;
-addEventListener("pointerdown", () => hint.classList.add("gone"), { once: true });
+async function birthday(wanted: string) {
+  const { getPage } = await import("./pages");
+  const page = await getPage(wanted);
+  if (!page) return notFound("Halaman ini tidak ditemukan");
+  const [{ mountBoard }, { mountDock }, { pageStore }, { renderHero }] = await Promise.all([import("./board"), import("./dock"), import("./store"), import("./hero")]);
+  document.title = `${page.title} ${page.name}`;
+  $("world").append(renderHero(page));
+  mountDock(page.name, { url: `${location.origin}/u/${page.slug}`, text: `Isi kanvas ulang tahun ${page.name} yuk!` });
+  await mountBoard(pageStore(page));
+}
+
+async function start() {
+  if (path === "/") return home();
+  if (slug) return birthday(slug);
+  if (path === "/dashboard") {
+    document.title = `Dashboard — ${SITE_NAME}`;
+    const { mountDashboard } = await import("./dashboard");
+    return mountDashboard(showDocument());
+  }
+  notFound("Alamat ini tidak ada");
+}
+
+start().catch((error) => {
+  console.error(error);
+  toast("Gagal memuat. Cek koneksi atau konfigurasi Supabase.");
+});

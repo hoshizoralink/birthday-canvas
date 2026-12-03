@@ -1,0 +1,23 @@
+import { h } from "./ui";
+
+// Ikon garis orisinal (viewBox 24x24)
+const PATHS = {
+  home: "M4 11l8-7 8 7M6 10v10h12V10M10 20v-5h4v5",
+  letter: "M3 6h18v12H3zM3 7l9 7 9-7",
+  draw: "M4 20l1-5L15 5l4 4L9 19zM13 7l4 4",
+  sticker: "M5 4h14v10l-6 6H5zM13 20v-6h6M9 10h.01M14 10h.01",
+  share: "M12 15V4M8 8l4-4 4 4M6 12H5v8h14v-8h-1",
+  tidy: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+  plus: "M12 5v14M5 12h14",
+  user: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-5 15-5 16 0",
+  out: "M10 4H5v16h5M14 8l4 4-4 4M18 12H9",
+  copy: "M8 8h11v12H8zM5 16V4h11",
+  chat: "M4 5h16v11H10l-5 4v-4H4z",
+  google: "M20 12h-8M20 12a8 8 0 11-2.500-5.800",
+} as const;
+
+export function icon(name: keyof typeof PATHS) {
+  const el = h("span", { class: "ico", "aria-hidden": "true" });
+  el.innerHTML = `<svg viewBox="0 0 24 24"><path d="${PATHS[name]}"/></svg>`;
+  return el;
+}

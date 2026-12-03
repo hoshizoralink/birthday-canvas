@@ -1,40 +1,37 @@
 # Kado Kanvas
 
-Website kado ulang tahun: kanvas besar berisi polaroid, surat beramplop, gambar, dan stiker.
+Kanvas ucapan ulang tahun online: homepage demo, login Google, dashboard, dan halaman per orang di `/u/<link>`.
 
-## Menjalankan (Node 22.12+ atau 20.19+)
+## Menjalankan
 
-    npm install
-    npm run dev
+    pnpm install
+    pnpm dev
 
-Tanpa konfigurasi apa pun, app berjalan dalam **mode demo** (data hanya di browser itu, IndexedDB).
+Tanpa `.env` terisi, app berjalan dalam **mode demo**: login palsu, data hanya di browser (IndexedDB). Halaman demo tidak bisa dibuka dari perangkat lain.
 
-## Ganti nama dan foto
+## Setup online
 
-Edit `src/config.ts`. Taruh foto di `public/photo.jpg`, lalu isi `photo: "photo.jpg"`.
+1. **Supabase:** buat project, jalankan `supabase/schema.sql` di SQL Editor (tabel `items` versi lama akan dihapus).
+2. **Google login:**
+   - Google Cloud Console: buat OAuth Client (Web). Authorized redirect URI = callback URL yang tertera di Supabase > Authentication > Providers > Google.
+   - Tempel Client ID dan Secret di provider Google pada Supabase (jangan di kode).
+   - Supabase > Authentication > URL Configuration: isi Site URL, tambahkan `http://localhost:5173/dashboard` dan `https://domainmu/dashboard` ke Redirect URLs.
+   - Publikasikan OAuth consent screen agar bukan hanya test user yang bisa login.
+3. **.env:** isi `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (bukan secret key), dan `VITE_SOURCE_URL`.
+4. **Vercel:** import repo, isi env yang sama. `vercel.json` sudah mengatur rute `/u/...`.
 
-## Agar ucapan dilihat bersama (Supabase)
+## Aturan data
+- Maks 2 halaman per akun. Untuk menaikkan (cikal bakal langganan), isi `profiles.page_limit` dari dashboard Supabase.
+- Maks 300 item per halaman, 2 MB per gambar.
+- Siapa pun yang tahu link bisa membaca dan mengisi halaman itu. Halaman tidak bisa didaftar massal.
+- Menghapus halaman menghapus item di database; file gambarnya masih tertinggal di Storage.
 
-1. Buat project Supabase, jalankan `supabase/schema.sql` di SQL Editor.
-2. Salin `.env.example` menjadi `.env`, isi Project URL dan **publishable key** (jangan secret key).
-3. `npm run build`, deploy folder `dist/` (Vercel, Netlify, dll). Isi env yang sama di hosting.
-
-### Yang perlu diketahui
-- Siapa pun yang punya link bisa membaca semua surat, menambah item, dan memindahkannya.
-- Pengunjung tidak bisa mengedit isi atau menghapus. Moderasi lewat dashboard Supabase.
-- Belum ada rate limit. Bagikan link hanya ke orang yang dikenal.
-
-## Kontrol
-- Geser latar: pindah kanvas. Scroll: geser. Ctrl+scroll / cubit: zoom. Tombol panah juga bisa.
-- Seret surat, gambar, atau stiker untuk memindahkan. Klik amplop untuk membuka.
-- "Rapikan" hanya mengubah tampilan di perangkatmu.
+## Belum ada (disimpan untuk nanti)
+Hapus kiriman oleh pemilik, rate limit, kuota upload Storage, hitung mundur, QR code, pilihan latar.
 
 ## Struktur
-- `src/board.ts` kamera dan drag and drop
-- `src/letter.ts`, `src/envelope.ts` surat, amplop, segel
-- `src/draw.ts` studio gambar
-- `src/stickers.ts` koleksi, upload, hapus background
-- `src/store.ts` mode demo / Supabase
+- `src/main.ts` rute; `src/dashboard.ts`, `src/auth.ts`, `src/pages.ts`
+- `src/board.ts` kanvas; `src/store.ts` item; `src/hero.ts` gaya foto
 
 ## Lisensi pihak ketiga
 - Stiker: [trazo-stickers](https://github.com/AdityaKodez/trazo), MIT (`TRAZO-LICENSE.txt`, ikut ter-deploy sebagai `public/licenses.txt`). Desain interaksi terinspirasi dari situsnya.

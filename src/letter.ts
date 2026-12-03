@@ -1,12 +1,11 @@
-import { CONFIG } from "./config";
 import { ENVELOPES, FONTS, PAPERS, SEALS, envelope, paperSheet, pick, seal, type EnvelopeId, type FontId, type PaperId, type SealId } from "./envelope";
 import { choices, h, modal, toast } from "./ui";
 
-export function composeLetter(onDone: (data: Record<string, string>) => Promise<boolean>) {
+export function composeLetter(recipient: string, onDone: (data: Record<string, string>) => Promise<boolean>) {
   const data = { from: "", text: "", paper: "garis", font: "tangan", envelope: "krem", seal: "hati" };
   const { body, close } = modal("Tulis surat", "letter-modal");
 
-  const text = h("textarea", { class: "paper-text", maxlength: 1500, placeholder: `Hai ${CONFIG.name}, selamat ulang tahun…`, "aria-label": "Isi surat" });
+  const text = h("textarea", { class: "paper-text", maxlength: 1500, placeholder: `Hai ${recipient}, selamat ulang tahun…`, "aria-label": "Isi surat" });
   const from = h("input", { class: "paper-from", maxlength: 30, placeholder: "Nama kamu", "aria-label": "Nama pengirim" });
   const sheet = h("div", {}, text, from);
   const paint = () => (sheet.className = `paper editing paper-${data.paper} font-${data.font}`);

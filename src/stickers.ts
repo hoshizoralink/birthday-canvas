@@ -34,7 +34,7 @@ function outline(source: HTMLCanvasElement, width: number) {
   return out;
 }
 
-async function toCanvas(blob: Blob, max = 600) {
+export async function loadPhoto(blob: Blob, max = 600) {
   const src = URL.createObjectURL(blob);
   try {
     const img = await loadImage(src);
@@ -92,7 +92,7 @@ export function openStickerPicker(onDone: (data: Record<string, string>, width: 
     const status = h("p", { class: "status", role: "status" });
     const file = h("input", { type: "file", accept: "image/png,image/jpeg,image/webp", "aria-label": "Pilih gambar" });
     const fileName = h("span", { class: "file-name" }, "Belum ada file · PNG, JPG, WebP");
-    const picker = h("label", { class: "file-pick" }, file, h("span", { class: "btn dark" }, "📷 Pilih gambar"), fileName);
+    const picker = h("label", { class: "file-pick" }, file, h("span", { class: "btn dark" }, "Pilih gambar"), fileName);
     const cut = h("button", { type: "button", class: "btn", disabled: true }, "✂ Hapus background");
     const undo = h("button", { type: "button", class: "btn", disabled: true }, "Kembalikan asli");
     const stick = h("button", { type: "button", class: "btn dark", disabled: true }, "Tempel ke kanvas");
@@ -111,7 +111,7 @@ export function openStickerPicker(onDone: (data: Record<string, string>, width: 
       const mine = ++job;
       fileName.textContent = picked.name;
       try {
-        const canvas = await toCanvas(picked);
+        const canvas = await loadPhoto(picked);
         if (mine !== job) return;
         original = picked;
         current = canvas;
@@ -136,7 +136,7 @@ export function openStickerPicker(onDone: (data: Record<string, string>, width: 
             else status.textContent = "Memotong background…";
           },
         });
-        const canvas = await toCanvas(blob);
+        const canvas = await loadPhoto(blob);
         if (mine !== job) return;
         removed = canvas;
         undo.disabled = false;

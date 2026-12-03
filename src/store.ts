@@ -1,4 +1,6 @@
-import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
+import type { RealtimeChannel } from "@supabase/supabase-js";
+import { online, sb, uploadImage } from "./backend";
+import { run } from "./idb";
 
 export type ItemType = "letter" | "drawing" | "sticker";
 
@@ -14,85 +16,62 @@ export interface Item {
 }
 
 export interface Store {
-  mode: "demo" | "supabase";
   list(): Promise<Item[]>;
   add(item: Item): Promise<Item>;
   move(item: Item): Promise<void>;
   subscribe(onChange: (item: Item) => void): void;
 }
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
-const BUCKET = "kado";
+type LocalItem = Item & { page?: string };
 
-/** Hanya izinkan gambar buatan app sendiri (data URL atau bucket project ini). */
-export function isSafeImage(src: unknown): src is string {
-  if (typeof src !== "string") return false;
-  if (/^data:image\/(png|webp|jpeg);base64,/.test(src)) return true;
-  return Boolean(url) && src.startsWith(`${url!.replace(/\/$/, "")}/storage/v1/object/public/${BUCKET}/`);
-}
-
-function localStore(): Store {
-  const db = new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open("kado-kanvas", 1);
-    request.onupgradeneeded = () => request.result.createObjectStore("items", { keyPath: "id" });
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-  const run = async <T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>) => {
-    const tx = (await db).transaction("items", mode);
-    const request = fn(tx.objectStore("items"));
-    return new Promise<T>((resolve, reject) => {
-      tx.oncomplete = () => resolve(request.result);
-      tx.onerror = tx.onabort = () => reject(tx.error);
-    });
-  };
+export function localStore(page: string, seed: Item[] = []): Store {
+  const put = (item: Item) => run("items", "readwrite", (s) => s.put({ ...item, page }));
   return {
-    mode: "demo",
-    list: () => run<Item[]>("readonly", (s) => s.getAll()),
-    add: async (item) => (await run("readwrite", (s) => s.put(item)), item),
-    move: async (item) => void (await run("readwrite", (s) => s.put(item))),
+    async list() {
+      const all = (await run<LocalItem[]>("items", "readonly", (s) => s.getAll())).filter((i) => i.page === page);
+      // data contoh: posisi yang pernah digeser pengunjung tetap dipakai
+      return [...seed.filter((s) => !all.some((i) => i.id === s.id)), ...all];
+    },
+    add: async (item) => (await put(item), item),
+    move: async (item) => void (await put(item)),
     subscribe: () => {},
   };
 }
 
-function supabaseStore(): Store {
-  let client: Promise<SupabaseClient> | undefined;
-  const sb = () => (client ??= import("@supabase/supabase-js").then((m) => m.createClient(url!, key!)));
+function remoteStore(slug: string, pageId: string): Store {
   let channel: RealtimeChannel | undefined;
-
+  // Sinyal saja, tanpa isi: penerima mengambil ulang data dari database
+  const ping = () => void channel?.send({ type: "broadcast", event: "changed", payload: {} });
+  const list = async () => {
+    const { data, error } = await (await sb()).rpc("get_items", { p_slug: slug });
+    if (error) throw error;
+    return data as Item[];
+  };
   return {
-    mode: "supabase",
-    async list() {
-      const { data, error } = await (await sb()).from("items").select("id,type,x,y,rot,w,z,data").order("created_at").limit(1000);
-      if (error) throw error;
-      return data as Item[];
-    },
+    list,
     async add(item) {
-      const supabase = await sb();
       const data = { ...item.data };
-      if (data.image?.startsWith("data:")) {
-        const blob = await (await fetch(data.image)).blob();
-        const path = `${item.id}.${blob.type.split("/")[1]}`;
-        const upload = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: blob.type });
-        if (upload.error) throw upload.error;
-        data.image = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
-      }
-      const saved = { ...item, data };
-      const { error } = await supabase.from("items").insert(saved);
+      if (data.image?.startsWith("data:")) data.image = await uploadImage(`items/${pageId}`, data.image);
+      const { error } = await (await sb()).rpc("add_item", {
+        p_slug: slug, p_id: item.id, p_type: item.type, p_x: item.x, p_y: item.y, p_rot: item.rot, p_w: item.w, p_z: item.z, p_data: data,
+      });
       if (error) throw error;
-      return saved;
+      ping();
+      return { ...item, data };
     },
     async move({ id, x, y, z }) {
-      const { error } = await (await sb()).from("items").update({ x, y, z }).eq("id", id);
+      const { error } = await (await sb()).rpc("move_item", { p_slug: slug, p_id: id, p_x: x, p_y: y, p_z: z });
       if (error) throw error;
+      ping();
     },
     subscribe(onChange) {
+      let timer = 0;
       void sb().then((supabase) => {
-        channel ??= supabase
-          .channel("items")
-          .on("postgres_changes", { event: "*", schema: "public", table: "items" }, (payload) => {
-            if (payload.eventType !== "DELETE") onChange(payload.new as Item);
+        channel = supabase
+          .channel(`page:${pageId}`)
+          .on("broadcast", { event: "changed" }, () => {
+            clearTimeout(timer);
+            timer = window.setTimeout(() => list().then((all) => all.forEach(onChange), console.error), 600);
           })
           .subscribe();
       });
@@ -100,4 +79,5 @@ function supabaseStore(): Store {
   };
 }
 
-export const store: Store = url && key ? supabaseStore() : localStore();
+export const pageStore = (page: { id: string; slug: string }): Store =>
+  online ? remoteStore(page.slug, page.id) : localStore(page.id);

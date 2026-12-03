@@ -1,10 +1,12 @@
 import { envelope } from "./envelope";
 import { openLetter } from "./letter";
 import { stickerSvg } from "./stickers";
-import { isSafeImage, store, type Item } from "./store";
+import { isSafeImage } from "./backend";
+import type { Item, Store } from "./store";
 import { h, toast } from "./ui";
 
 const LIMIT = 3000;
+let store: Store;
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
 const viewport = document.getElementById("viewport")!;
@@ -244,7 +246,7 @@ function makeDraggable({ item, el }: { item: Item; el: HTMLElement }) {
       if (moved) {
         item.x = clamp(item.x, -LIMIT, LIMIT);
         item.y = clamp(item.y, -LIMIT, LIMIT);
-        item.z = topZ = Math.max(topZ + 1, order());
+        item.z = topZ = Math.min(1_000_000, Math.max(topZ + 1, order()));
         place(el, item);
         el.classList.add("settle");
         setTimeout(() => el.classList.remove("settle"), 400);
@@ -277,7 +279,8 @@ function freeSpot(w: number) {
     const r = 40 + i * 14;
     const x = c.x + Math.cos(a) * r * 1.3;
     const y = c.y + Math.sin(a) * r * 0.8;
-    const onPolaroid = Math.abs(x) < 200 + w / 2 && Math.abs(y) < 280 + w / 2;
+    const hero = world.querySelector<HTMLElement>(".hero");
+    const onPolaroid = Math.abs(x) < (hero?.offsetWidth ?? 360) / 2 + w / 2 && Math.abs(y) < (hero?.offsetHeight ?? 500) / 2 + w / 2;
     if (!onPolaroid && [...items.values()].every(({ item }) => Math.hypot(item.x - x, item.y - y) > (item.w + w) / 2)) return { x, y };
   }
   return { x: c.x + 300, y: c.y };
@@ -292,14 +295,14 @@ export async function addItem(type: Item["type"], data: Record<string, string>, 
     y: clamp(spot.y, -LIMIT, LIMIT),
     rot: Math.round(Math.random() * 16 - 8),
     w: Math.round(w),
-    z: (topZ = Math.max(topZ + 1, order())),
+    z: (topZ = Math.min(1_000_000, Math.max(topZ + 1, order()))),
     data,
   };
   try {
     upsert(await store.add(item));
   } catch (error) {
     console.error(error);
-    toast("Gagal mengirim. Coba lagi ya.");
+    toast(String((error as { message?: string }).message).includes("ITEM_LIMIT") ? "Kanvas ini sudah penuh" : "Gagal mengirim. Coba lagi ya.");
     return false;
   }
   // hanya geser kamera kalau tempatnya di luar layar
@@ -308,15 +311,6 @@ export async function addItem(type: Item["type"], data: Record<string, string>, 
   if (dx > innerWidth / 2 - 90 || dy > innerHeight / 2 - 140) flyTo(item.x, item.y);
   toast("Tertempel! Seret untuk memindahkannya.");
   return true;
-}
-
-let lastRandom = "";
-export function visitRandom() {
-  const others = [...items.values()].filter(({ item }) => item.id !== lastRandom);
-  const chosen = others[Math.floor(Math.random() * others.length)] ?? items.values().next().value;
-  if (!chosen) return toast("Belum ada apa-apa. Jadilah yang pertama!");
-  lastRandom = chosen.item.id;
-  flyTo(chosen.item.x, chosen.item.y);
 }
 
 export function goHome() {
@@ -345,4 +339,11 @@ export function tidy() {
     ring++;
   }
   goHome();
+}
+
+export async function mountBoard(source: Store) {
+  store = source;
+  const list = await store.list();
+  list.forEach(upsert);
+  store.subscribe(upsert);
 }
