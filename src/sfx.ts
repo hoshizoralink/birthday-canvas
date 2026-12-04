@@ -1,5 +1,5 @@
 // File suara ada di public/sfx. Dipakai Web Audio supaya langsung bunyi, termasuk di HP.
-const URL_POP = `${import.meta.env.BASE_URL}sfx/bubble-pop.mp3`;
+const URL_POP = `${import.meta.env.BASE_URL}sfx/pop.mp3`;
 
 let context: AudioContext | null = null;
 let buffer: AudioBuffer | null = null;
@@ -24,7 +24,8 @@ function unlock() {
   context ??= new AudioContext();
   if (context.state !== "running") void context.resume();
 }
-for (const type of ["pointerup", "touchend", "keydown"]) addEventListener(type, unlock, true);
+for (const type of ["pointerup", "touchend", "keydown"])
+  addEventListener(type, unlock, true);
 
 /** Dipanggil saat item disentuh. */
 export async function playPop() {

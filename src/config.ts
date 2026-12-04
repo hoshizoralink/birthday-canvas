@@ -28,4 +28,4 @@ export const DEFAULTS: PageConfig = {
 
 export const SITE_NAME = "Kado Kanvas";
 /** Foto polaroid di homepage, diambil dari folder public/. */
-export const HOME_PHOTO = "ayayi.jpg";
+export const HOME_PHOTO = "hanni.jpg";

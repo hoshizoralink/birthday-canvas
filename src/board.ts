@@ -306,6 +306,7 @@ function makeDraggable({ item, el }: { item: Item; el: HTMLElement }) {
       el.classList.remove("held", "lifted", "trashing");
       trash?.classList.remove("show", "over");
       el.style.removeProperty("--sway");
+      if (moved && ev.type === "pointerup") void playPop(); // bunyi saat dilepas
       if (moved && ev.type === "pointerup" && overTrash(ev.clientX, ev.clientY)) {
         // kembalikan ke tempat semula sambil menunggu konfirmasi
         Object.assign(item, home);

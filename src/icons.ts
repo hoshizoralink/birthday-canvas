@@ -15,8 +15,12 @@ const PATHS = {
   chat: "M4 5h16v11H10l-5 4v-4H4z",
   trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
   edit: "M4 20l1-5L15 5l4 4L9 19zM13 7l4 4",
-  camera: "M4 8h4l2-3h4l2 3h4v11H4zM12 16.500a3.200 3.200 0 100-6.400 3.200 3.200 0 000 6.400z",
+  camera:
+    "M4 8h4l2-3h4l2 3h4v11H4zM12 16.500a3.200 3.200 0 100-6.400 3.200 3.200 0 000 6.400z",
   photo: "M4 5h16v14H4zM4 17l5-5 4 4 3-3 4 4M15.500 9h.01",
+  // add-four dari SVG Repo, diskalakan dari viewBox 48 ke 24
+  screenshot:
+    "M8 3H4a1 1 0 00-1 1v4M8 21H4a1 1 0 01-1-1v-4M16 21h4a1 1 0 001-1v-4M16 3h4a1 1 0 011 1v4M16 12H8M12 16V8",
   close: "M6 6l12 12M18 6L6 18",
   info: "M12 11v6M12 7h.01",
   back: "M10 6l-6 6 6 6M4 12h16",
@@ -32,8 +36,10 @@ export function icon(name: keyof typeof PATHS) {
 const STYLE_ART = {
   polaroid: '<path d="M5 3h14v18H5zM7 5h10v11H7z"/>',
   strip: '<path d="M7 2h10v20H7zM9 4h6v4H9zM9 10h6v4H9zM9 16h6v4H9z"/>',
-  plain: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M5 18l5-6 4 4 2-2 3 4M15 9h.01"/>',
-  cutout: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-9 15-9 16 0"/><path d="M3 7V3h4M17 3h4v4"/>',
+  plain:
+    '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M5 18l5-6 4 4 2-2 3 4M15 9h.01"/>',
+  cutout:
+    '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-9 15-9 16 0"/><path d="M3 7V3h4M17 3h4v4"/>',
   stack: '<path d="M8 2l10 2-1 7M2 10l10-1 1 11-10 1zM15 12l7 1-1 9-8-1"/>',
 } as const;
 
