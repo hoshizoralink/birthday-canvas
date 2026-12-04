@@ -12,6 +12,7 @@ Tanpa `.env` terisi, app berjalan dalam **mode demo**: login palsu, data hanya d
 ## Setup online
 
 1. **Supabase:** buat project, jalankan `supabase/schema.sql` di SQL Editor (tabel `items` versi lama akan dihapus).
+   - Database sudah pernah dipasang? Jangan jalankan ulang `schema.sql`. Jalankan `supabase/update-001-hapus-kiriman.sql` saja.
 2. **Google login:**
    - Google Cloud Console: buat OAuth Client (Web). Authorized redirect URI = callback URL yang tertera di Supabase > Authentication > Providers > Google.
    - Tempel Client ID dan Secret di provider Google pada Supabase (jangan di kode).
@@ -27,12 +28,19 @@ Tanpa `.env` terisi, app berjalan dalam **mode demo**: login palsu, data hanya d
 - Menghapus halaman menghapus item di database; file gambarnya masih tertinggal di Storage.
 
 ## Belum ada (disimpan untuk nanti)
-Hapus kiriman oleh pemilik, rate limit, kuota upload Storage, hitung mundur, QR code, pilihan latar.
+Rate limit, kuota upload Storage, hitung mundur, QR code, pilihan latar.
 
 ## Struktur
 - `src/main.ts` rute; `src/dashboard.ts`, `src/auth.ts`, `src/pages.ts`
 - `src/board.ts` kanvas; `src/store.ts` item; `src/hero.ts` gaya foto
 
-## Lisensi pihak ketiga
-- Stiker: [trazo-stickers](https://github.com/AdityaKodez/trazo), MIT (`TRAZO-LICENSE.txt`, ikut ter-deploy sebagai `public/licenses.txt`). Desain interaksi terinspirasi dari situsnya.
-- Hapus background: `@imgly/background-removal`, berlisensi **AGPL** (cek LICENSE.md-nya; jika situs dipublikasikan, siapkan source code terbuka atau lisensi komersial). Model AI diunduh dari server IMG.LY saat pertama dipakai.
+## Lisensi
+
+Project ini dirilis di bawah **GNU AGPL-3.0** (lihat [LICENSE](LICENSE)). Jika versi yang online diubah, source code di repo ini harus ikut diperbarui.
+
+## Kredit
+
+- **Trazo** oleh Aditya Ojha: stiker dari [trazo-stickers](https://github.com/AdityaKodez/trazo), lisensi MIT ([TRAZO-LICENSE.txt](TRAZO-LICENSE.txt)). Konsep kanvas terinspirasi dari situsnya.
+- **IMG.LY**: hapus background memakai [@imgly/background-removal](https://github.com/imgly/background-removal-js), lisensi AGPL-3.0. Model AI diunduh dari server IMG.LY saat pertama dipakai.
+
+Foto di `public/` bukan bagian dari lisensi source code.

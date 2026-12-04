@@ -3,6 +3,8 @@ import { online } from "./backend";
 import { DEFAULTS, PHOTO_STYLES, type PageConfig, type PhotoStyle } from "./config";
 import { renderHero } from "./hero";
 import { icon, styleIcon } from "./icons";
+import { hideLoader, showLoader } from "./loader";
+import { editPhoto } from "./photo-editor";
 import { deletePage, MAX_PAGES, myPages, savePage, slugify, SLUG_RE, type Page } from "./pages";
 import { shareModal } from "./share";
 import { loadPhoto } from "./stickers";
@@ -12,7 +14,10 @@ const pageUrl = (slug: string) => `${location.origin}/u/${slug}`;
 
 export async function mountDashboard(root: HTMLElement) {
   const user = await currentUser();
-  if (!user) return location.replace("/?login");
+  if (!user) {
+    location.replace("/?login");
+    return new Promise<void>(() => {}); // loader tetap tampil sampai halaman berganti
+  }
   await render(root, user);
 }
 
@@ -51,6 +56,7 @@ function confirmDelete(page: Page, done: () => void) {
   const remove = h("button", { type: "button", class: "btn dark" }, "Ya, hapus");
   remove.addEventListener("click", async () => {
     remove.disabled = true;
+    remove.textContent = "Menghapus…";
     try {
       await deletePage(page.id);
       close();
@@ -59,6 +65,7 @@ function confirmDelete(page: Page, done: () => void) {
       console.error(error);
       toast("Gagal menghapus");
       remove.disabled = false;
+      remove.textContent = "Ya, hapus";
     }
   });
   body.append(
@@ -93,11 +100,22 @@ function editor(root: HTMLElement, user: User, page?: Page) {
   });
 
   const slots = h("div", { class: "slots" });
+  // foto asli disimpan selama halaman terbuka, supaya "Atur" tidak memotong dari hasil potongan
+  const originals: HTMLCanvasElement[] = [];
+  const adjust = async (index: number, source: HTMLCanvasElement) => {
+    const result = await editPhoto(source, config.photoStyle);
+    if (!result) return;
+    originals[index] = source;
+    config.photos[index] = result;
+    redraw();
+    drawSlots();
+  };
   const drawSlots = () => {
     const count = PHOTO_STYLES[config.photoStyle][1];
     slots.replaceChildren(...Array.from({ length: count }, (_, i) => {
       const input = h("input", { type: "file", accept: "image/png,image/jpeg,image/webp" });
-      const label = h("span", {}, config.photos[i] ? `Ganti ${i + 1}` : `Foto ${i + 1}`);
+      const label = h("span", {}, config.photos[i] ? "" : `Foto ${i + 1}`);
+      input.setAttribute("aria-label", config.photos[i] ? `Ganti foto ${i + 1}` : `Pilih foto ${i + 1}`);
       const thumb = config.photos[i] ? h("img", { src: config.photos[i], alt: "" }) : icon("plus");
       input.addEventListener("change", async () => {
         const file = input.files?.[0];
@@ -110,18 +128,29 @@ function editor(root: HTMLElement, user: User, page?: Page) {
             const { removeBackground } = await import("@imgly/background-removal");
             source = await removeBackground(file);
           }
-          const canvas = await loadPhoto(source, 800);
-          const result = config.photoStyle === "cutout" ? (trimCanvas(canvas, 0) ?? canvas) : canvas;
+          const canvas = await loadPhoto(source, 2400);
+          const prepared = config.photoStyle === "cutout" ? (trimCanvas(canvas, 0) ?? canvas) : canvas;
           // isi berurutan, jangan sampai ada slot kosong di tengah
-          config.photos[Math.min(i, config.photos.length)] = result.toDataURL("image/webp", 0.85);
-          redraw();
+          await adjust(Math.min(i, config.photos.length), prepared);
         } catch (error) {
           console.error(error);
           toast("Foto gagal diproses. Coba lagi.");
         }
         drawSlots();
       });
-      return h("label", { class: "file-pick slot" }, input, thumb, label);
+      const picker = h("label", { class: "file-pick slot" }, input, thumb, label);
+      if (!config.photos[i]) return picker;
+      const edit = h("button", { type: "button", class: "slot-edit", "aria-label": `Atur foto ${i + 1}`, title: "Atur foto" }, icon("edit"));
+      edit.addEventListener("click", async () => {
+        try {
+          const saved = config.photos[i];
+          await adjust(i, originals[i] ?? (await loadPhoto(await (await fetch(saved)).blob(), 2400)));
+        } catch (error) {
+          console.error(error);
+          toast("Foto tidak bisa dibuka untuk diatur");
+        }
+      });
+      return h("div", { class: "slot-wrap" }, edit, picker);
     }));
   };
 
@@ -151,11 +180,14 @@ function editor(root: HTMLElement, user: User, page?: Page) {
     if (!config.name || !config.title) return toast("Nama dan judul wajib diisi");
     if (slug.length < 3 || !SLUG_RE.test(slug)) return toast("Link minimal 3 karakter: huruf, angka, dan strip di tengah");
     submit.disabled = true;
+    showLoader("Menyimpan halaman…");
     try {
       const saved = await savePage(user.id, config, slug, page?.id);
       await render(root, user);
+      hideLoader();
       shareModal(pageUrl(saved.slug), `Isi kanvas ulang tahun ${saved.name} yuk!`);
     } catch (error) {
+      hideLoader();
       console.error(error);
       const code = (error as Error).message;
       toast(code === "SLUG_TAKEN" ? "Link itu sudah dipakai, pilih yang lain" : code.includes("PAGE_LIMIT") ? "Slot halaman sudah penuh" : "Gagal menyimpan. Coba lagi.");

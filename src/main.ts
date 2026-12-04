@@ -1,15 +1,45 @@
-import "./style.css";
 import { authModal, currentUser } from "./auth";
-import { SITE_NAME } from "./config";
+import { HOME_PHOTO, SITE_NAME } from "./config";
 import { icon } from "./icons";
-import { h, toast } from "./ui";
+import { hideLoader, watchNavigation } from "./loader";
+import { h, modal, toast } from "./ui";
 
 const $ = (id: string) => document.getElementById(id)!;
 const path = location.pathname.replace(/\/+$/, "") || "/";
 const slug = /^\/u\/([a-z0-9-]{3,40})$/.exec(path)?.[1];
 
 const source = import.meta.env.VITE_SOURCE_URL as string | undefined;
-if (source?.startsWith("https://")) $("credit").append(" · ", h("a", { href: source, target: "_blank", rel: "noopener" }, "source code (AGPL-3.0)"));
+if (source?.startsWith("https://"))
+  $("credit").append(
+    " · ",
+    h(
+      "a",
+      { href: source, target: "_blank", rel: "noopener" },
+      "source code (AGPL-3.0)",
+    ),
+  );
+
+/** Di layar kecil footer disembunyikan dan diganti tombol info. */
+function creditButton() {
+  const button = h(
+    "button",
+    {
+      type: "button",
+      class: "die white info-button",
+      "aria-label": "Kredit dan lisensi",
+    },
+    icon("info"),
+  );
+  button.addEventListener("click", () => {
+    const { body } = modal("Kredit dan lisensi", "share-modal");
+    const text = h("p", { class: "credit-text" });
+    text.append(
+      ...[...$("credit").childNodes].map((node) => node.cloneNode(true)),
+    );
+    body.append(h("h2", {}, "Kredit & lisensi"), text);
+  });
+  document.body.append(button);
+}
 
 function showDocument(...children: Node[]) {
   document.body.className = "document";
@@ -21,44 +51,149 @@ function showDocument(...children: Node[]) {
 }
 
 const notFound = (message: string) =>
-  void showDocument(h("h1", {}, message), h("p", {}, h("a", { class: "die pink", href: "/" }, icon("home"), "Ke beranda")));
+  void showDocument(
+    h("h1", {}, message),
+    h(
+      "p",
+      {},
+      h("a", { class: "die pink", href: "/" }, icon("home"), "Ke beranda"),
+    ),
+  );
 
 async function home() {
-  const [{ mountBoard }, { mountDock }, { localStore }, { DEMO_ITEMS }] = await Promise.all([import("./board"), import("./dock"), import("./store"), import("./seed")]);
+  const [{ mountBoard }, { mountDock }, { localStore }, { DEMO_ITEMS }] =
+    await Promise.all([
+      import("./board"),
+      import("./dock"),
+      import("./store"),
+      import("./seed"),
+    ]);
   document.title = `${SITE_NAME} — kanvas ucapan ulang tahun`;
   const user = await currentUser();
 
   $("world").append(
-    h("section", { class: "hero headline" },
-      h("h1", {}, "Satu kanvas, penuh ucapan untuk dia."),
-      h("p", {}, "Buat halaman ulang tahun, bagikan link-nya, lalu biarkan teman-temannya menulis surat, menggambar, dan menempel stiker."),
-      h("p", { class: "muted small" }, "Ini kanvas demo. Coba saja, isinya hanya tersimpan di browsermu."),
+    h(
+      "section",
+      { class: "hero headline" },
+      h("h1", {}, "Satu halaman, seribu ungkapan untuk dirinya."),
+      h(
+        "figure",
+        { class: "frame frame-polaroid" },
+        h("span", { class: "tape" }),
+        h(
+          "div",
+          { class: "photo" },
+          h("img", {
+            src: `${import.meta.env.BASE_URL}${HOME_PHOTO}`,
+            alt: "Contoh foto di kanvas ucapan",
+            draggable: "false",
+          }),
+        ),
+        h("figcaption", {}, "hari spesialmu ♡"),
+      ),
+      h(
+        "p",
+        {},
+        "Buat halaman ulang tahunnya, sebarkan halamannya, lalu biarkan teman-temannya menulis surat, menggambar, dan menempelkan stiker.",
+      ),
+      h(
+        "p",
+        { class: "muted small" },
+        "Ini kanvas demo. Coba saja, isinya hanya tersimpan di browsermu.",
+      ),
     ),
   );
   document.body.append(
-    h("nav", { class: "topbar", "aria-label": "Akun" },
+    h(
+      "nav",
+      { class: "topbar", "aria-label": "Akun" },
       ...(user
-        ? [h("a", { class: "die pink", href: "/dashboard" }, icon("user"), "Dashboard")]
+        ? [
+            h(
+              "a",
+              { class: "die pink", href: "/dashboard" },
+              icon("user"),
+              "Dashboard",
+            ),
+          ]
         : [
-            h("button", { type: "button", class: "die white", onclick: () => authModal("login") }, "Masuk"),
-            h("button", { type: "button", class: "die pink", onclick: () => authModal("signup") }, "Daftar"),
+            h(
+              "button",
+              {
+                type: "button",
+                class: "die white",
+                onclick: () => authModal("login"),
+              },
+              "Masuk",
+            ),
+            h(
+              "button",
+              {
+                type: "button",
+                class: "die pink",
+                onclick: () => authModal("signup"),
+              },
+              "Daftar",
+            ),
           ]),
     ),
   );
-  mountDock("kamu", { url: location.origin, text: "Bikin kanvas ucapan ulang tahun di sini:" });
+  creditButton();
+  mountDock("kamu", {
+    url: location.origin,
+    text: "Bikin kanvas ucapan ulang tahun di sini:",
+  });
   await mountBoard(localStore("home-demo", DEMO_ITEMS));
-  if (!user && new URLSearchParams(location.search).has("login")) authModal("login");
+  if (!user && new URLSearchParams(location.search).has("login"))
+    authModal("login");
 }
 
 async function birthday(wanted: string) {
   const { getPage } = await import("./pages");
   const page = await getPage(wanted);
   if (!page) return notFound("Halaman ini tidak ditemukan");
-  const [{ mountBoard }, { mountDock }, { pageStore }, { renderHero }] = await Promise.all([import("./board"), import("./dock"), import("./store"), import("./hero")]);
+  const [
+    { mountBoard, enableModeration },
+    { mountDock },
+    { pageStore },
+    { renderHero },
+    { myPages },
+  ] = await Promise.all([
+    import("./board"),
+    import("./dock"),
+    import("./store"),
+    import("./hero"),
+    import("./pages"),
+  ]);
+  // tampilan pemilik; izin sebenarnya tetap diperiksa database
+  const user = await currentUser();
+  const isOwner = user
+    ? await myPages(user.id).then(
+        (all) => all.some((p) => p.id === page.id),
+        () => false,
+      )
+    : false;
   document.title = `${page.title} ${page.name}`;
   $("world").append(renderHero(page));
-  mountDock(page.name, { url: `${location.origin}/u/${page.slug}`, text: `Isi kanvas ulang tahun ${page.name} yuk!` });
+  mountDock(page.name, {
+    url: `${location.origin}/u/${page.slug}`,
+    text: `Isi kanvas ulang tahun ${page.name} yuk!`,
+  });
+  creditButton();
+  if (isOwner) {
+    document.body.append(
+      h(
+        "a",
+        { class: "die white back-button", href: "/dashboard" },
+        icon("back"),
+        "Dashboard",
+      ),
+    );
+    enableModeration();
+  }
   await mountBoard(pageStore(page));
+  if (isOwner)
+    toast("Ini halamanmu. Seret kiriman ke tempat sampah untuk menghapusnya.");
 }
 
 async function start() {
@@ -72,7 +207,10 @@ async function start() {
   notFound("Alamat ini tidak ada");
 }
 
-start().catch((error) => {
-  console.error(error);
-  toast("Gagal memuat. Cek koneksi atau konfigurasi Supabase.");
-});
+watchNavigation();
+start()
+  .catch((error) => {
+    console.error(error);
+    toast("Gagal memuat. Cek koneksi atau konfigurasi Supabase.");
+  })
+  .finally(hideLoader);

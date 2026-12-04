@@ -1,5 +1,5 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
-import { online, sb, uploadImage } from "./backend";
+import { BUCKET, online, sb, uploadImage } from "./backend";
 import { run } from "./idb";
 
 export type ItemType = "letter" | "drawing" | "sticker";
@@ -19,7 +19,9 @@ export interface Store {
   list(): Promise<Item[]>;
   add(item: Item): Promise<Item>;
   move(item: Item): Promise<void>;
-  subscribe(onChange: (item: Item) => void): void;
+  remove(item: Item): Promise<void>;
+  /** Dipanggil dengan seluruh isi terbaru setiap ada perubahan dari perangkat lain. */
+  subscribe(onSync: (items: Item[], requestedAt: number) => void): void;
 }
 
 type LocalItem = Item & { page?: string };
@@ -34,6 +36,7 @@ export function localStore(page: string, seed: Item[] = []): Store {
     },
     add: async (item) => (await put(item), item),
     move: async (item) => void (await put(item)),
+    remove: async (item) => void (await run("items", "readwrite", (s) => s.delete(item.id))),
     subscribe: () => {},
   };
 }
@@ -64,14 +67,29 @@ function remoteStore(slug: string, pageId: string): Store {
       if (error) throw error;
       ping();
     },
-    subscribe(onChange) {
+    async remove(item) {
+      const supabase = await sb();
+      const { error } = await supabase.rpc("delete_item", { p_slug: slug, p_id: item.id });
+      if (error) throw error;
+      // file gambarnya ikut dibuang; kegagalan di sini tidak membatalkan penghapusan
+      const path = item.data.image?.split(`/object/public/${BUCKET}/`)[1];
+      if (path?.startsWith(`items/${pageId}/`)) {
+        const removed = await supabase.storage.from(BUCKET).remove([path]);
+        if (removed.error) console.error(removed.error);
+      }
+      ping();
+    },
+    subscribe(onSync) {
       let timer = 0;
       void sb().then((supabase) => {
         channel = supabase
           .channel(`page:${pageId}`)
           .on("broadcast", { event: "changed" }, () => {
             clearTimeout(timer);
-            timer = window.setTimeout(() => list().then((all) => all.forEach(onChange), console.error), 600);
+            timer = window.setTimeout(() => {
+              const requestedAt = Date.now();
+              list().then((all) => onSync(all, requestedAt), console.error);
+            }, 600);
           })
           .subscribe();
       });

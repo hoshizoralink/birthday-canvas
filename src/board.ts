@@ -3,7 +3,8 @@ import { openLetter } from "./letter";
 import { stickerSvg } from "./stickers";
 import { isSafeImage } from "./backend";
 import type { Item, Store } from "./store";
-import { h, toast } from "./ui";
+import { icon } from "./icons";
+import { h, modal, toast } from "./ui";
 
 const LIMIT = 3000;
 // lebar tampil maksimum, juga mengecilkan item lama
@@ -129,7 +130,8 @@ addEventListener("keydown", (e) => {
 });
 
 // ---------- Item di kanvas ----------
-const items = new Map<string, { item: Item; el: HTMLElement }>();
+const items = new Map<string, { item: Item; el: HTMLElement; added: number }>();
+let trash: HTMLElement | null = null; // hanya ada untuk pemilik halaman
 let topZ = 1;
 let draggingId: string | null = null;
 
@@ -176,7 +178,7 @@ export function upsert(item: Item) {
     { class: `item item-${item.type}`, tabindex: 0, role: "button", "aria-label": label, style: `--w:${clamp(item.w, 40, MAX_WIDTH[item.type])}px;--rot:${clamp(item.rot, -30, 30)}deg` },
     h("div", { class: "pop" }, art),
   );
-  const record = { item, el };
+  const record = { item, el, added: Date.now() };
   items.set(item.id, record);
   place(el, item);
   makeDraggable(record);
@@ -190,6 +192,51 @@ function save(item: Item) {
     toast("Posisi gagal disimpan");
   });
 }
+
+function drop(id: string) {
+  const record = items.get(id);
+  if (!record) return;
+  observer.unobserve(record.el.firstElementChild!);
+  record.el.remove();
+  items.delete(id);
+}
+
+function confirmRemove(item: Item) {
+  const { body, close } = modal("Hapus kiriman", "share-modal");
+  const yes = h("button", { type: "button", class: "btn dark" }, "Ya, hapus");
+  yes.addEventListener("click", async () => {
+    yes.disabled = true;
+    yes.textContent = "Menghapus…";
+    try {
+      await store.remove(item);
+      drop(item.id);
+      close();
+      toast("Kiriman dihapus");
+    } catch (error) {
+      console.error(error);
+      toast("Gagal menghapus");
+      close();
+    }
+  });
+  const what = { letter: `surat dari ${item.data.from || "seseorang"}`, drawing: "gambar ini", sticker: "stiker ini" }[item.type];
+  body.append(
+    h("h2", {}, `Hapus ${what}?`),
+    h("p", { class: "muted" }, "Tidak bisa dikembalikan."),
+    h("div", { class: "actions" }, h("button", { type: "button", class: "btn", onclick: close }, "Batal"), yes),
+  );
+}
+
+/** Aktifkan mode pemilik: area buang muncul saat item diseret. */
+export function enableModeration() {
+  trash = h("div", { id: "trash", "aria-hidden": "true" }, icon("trash"), h("span", {}, "Seret ke sini untuk menghapus"));
+  document.body.append(trash);
+}
+
+const overTrash = (x: number, y: number) => {
+  if (!trash) return false;
+  const r = trash.getBoundingClientRect();
+  return x > r.left - 20 && x < r.right + 20 && y > r.top - 30 && y < r.bottom + 30;
+};
 
 function makeDraggable({ item, el }: { item: Item; el: HTMLElement }) {
   el.addEventListener("pointerdown", (e) => {
@@ -205,6 +252,7 @@ function makeDraggable({ item, el }: { item: Item; el: HTMLElement }) {
     let lastX = e.clientX;
     let pointer = { ...start };
     let raf = 0;
+    const home = { x: item.x, y: item.y };
     el.classList.add("held");
 
     const follow = () => {
@@ -213,7 +261,7 @@ function makeDraggable({ item, el }: { item: Item; el: HTMLElement }) {
         const edge = 60;
         if (pointer.x < edge) target.x += 7;
         if (pointer.x > innerWidth - edge) target.x -= 7;
-        if (pointer.y < edge) target.y += 7;
+        if (pointer.y < edge && !overTrash(pointer.x, pointer.y)) target.y += 7;
         if (pointer.y > innerHeight - edge - 70) target.y -= 7;
         target.x = clamp(target.x, -LIMIT, LIMIT);
         target.y = clamp(target.y, -LIMIT, LIMIT);
@@ -232,9 +280,13 @@ function makeDraggable({ item, el }: { item: Item; el: HTMLElement }) {
         moved = true;
         el.style.zIndex = "1000001";
         el.classList.add("lifted");
+        trash?.classList.add("show");
       }
       if (moved) el.style.setProperty("--sway", `${clamp((ev.clientX - lastX) * 0.8, -10, 10)}deg`);
       lastX = ev.clientX;
+      const over = moved && overTrash(ev.clientX, ev.clientY);
+      trash?.classList.toggle("over", over);
+      el.classList.toggle("trashing", over);
     };
     const up = (ev: PointerEvent) => {
       if (ev.pointerId !== e.pointerId) return;
@@ -243,9 +295,15 @@ function makeDraggable({ item, el }: { item: Item; el: HTMLElement }) {
       el.removeEventListener("pointerup", up);
       el.removeEventListener("pointercancel", up);
       draggingId = null;
-      el.classList.remove("held", "lifted");
+      el.classList.remove("held", "lifted", "trashing");
+      trash?.classList.remove("show", "over");
       el.style.removeProperty("--sway");
-      if (moved) {
+      if (moved && ev.type === "pointerup" && overTrash(ev.clientX, ev.clientY)) {
+        // kembalikan ke tempat semula sambil menunggu konfirmasi
+        Object.assign(item, home);
+        place(el, item);
+        confirmRemove(item);
+      } else if (moved) {
         item.x = clamp(item.x, -LIMIT, LIMIT);
         item.y = clamp(item.y, -LIMIT, LIMIT);
         item.z = topZ = Math.min(1_000_000, Math.max(topZ + 1, order()));
@@ -263,6 +321,10 @@ function makeDraggable({ item, el }: { item: Item; el: HTMLElement }) {
   });
 
   el.addEventListener("keydown", (e) => {
+    if (trash && (e.key === "Delete" || e.key === "Backspace")) {
+      e.preventDefault();
+      return confirmRemove(item);
+    }
     if ((e.key === "Enter" || e.key === " ") && item.type === "letter") {
       e.preventDefault();
       openLetter(item.data);
@@ -347,5 +409,10 @@ export async function mountBoard(source: Store) {
   store = source;
   const list = await store.list();
   list.forEach(upsert);
-  store.subscribe(upsert);
+  store.subscribe((all, requestedAt) => {
+    const alive = new Set(all.map((i) => i.id));
+    // buang yang sudah dihapus; item yang baru ditambahkan setelah permintaan dibiarkan
+    for (const [id, record] of items) if (!alive.has(id) && record.added < requestedAt) drop(id);
+    all.forEach(upsert);
+  });
 }

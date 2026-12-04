@@ -8,15 +8,34 @@
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Shantell+Sans:wght@400;500;700&family=Caveat:wght@500;700&family=Special+Elite&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <style>
+      #loader { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+        background: #fdfcf9 radial-gradient(rgba(31,30,27,.13) 1.1px, transparent 1.3px) 0 0 / 28px 28px; color: #77736c; font-family: "Shantell Sans", "Comic Sans MS", cursive; transition: opacity .25s, visibility .25s; }
+      #loader.done { opacity: 0; visibility: hidden; }
+      #loader .dots { display: flex; gap: 12px; }
+      #loader i { width: 26px; height: 26px; border: 4px solid #fff; border-radius: 9px; background: #ffc4d8; box-shadow: 0 3px 8px rgba(31,30,27,.25); animation: hop .9s ease-in-out infinite; }
+      #loader i:nth-child(2) { background: #ffe18a; animation-delay: .15s; }
+      #loader i:nth-child(3) { background: #bfe0ff; animation-delay: .3s; }
+      #loader a { font-size: 13px; color: inherit; opacity: 0; visibility: hidden; animation: late 0s 12s forwards; }
+      @keyframes hop { 40% { translate: 0 -16px; rotate: 12deg; } }
+      @keyframes late { to { opacity: 1; visibility: visible; } }
+      @media (prefers-reduced-motion: reduce) { #loader i { animation: none; } }
+    </style>
   </head>
   <body>
+    <div id="loader" role="status">
+      <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+      <p>Menyiapkan kanvas…</p>
+      <a href="">Terlalu lama? Muat ulang</a>
+    </div>
     <main id="viewport" aria-label="Kanvas ucapan">
       <div id="world"></div>
     </main>
     <header id="hint">Geser kertasnya untuk menjelajah</header>
     <nav id="dock" aria-label="Alat"></nav>
     <div id="toast" role="status"></div>
-    <footer class="credit" id="credit">Stiker &amp; inspirasi: <a href="https://github.com/AdityaKodez/trazo" target="_blank" rel="noopener">Trazo</a> oleh Aditya Ojha · <a href="/licenses.txt" target="_blank">lisensi</a></footer>
+    <footer class="credit" id="credit">Stiker &amp; inspirasi: <a href="https://github.com/AdityaKodez/trazo" target="_blank" rel="noopener">Trazo</a> oleh Aditya Ojha · Hapus background: <a href="https://github.com/imgly/background-removal-js" target="_blank" rel="noopener">IMG.LY</a> · <a href="/licenses.txt" target="_blank">lisensi</a></footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

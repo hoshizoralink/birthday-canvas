@@ -13,6 +13,10 @@ const PATHS = {
   out: "M10 4H5v16h5M14 8l4 4-4 4M18 12H9",
   copy: "M8 8h11v12H8zM5 16V4h11",
   chat: "M4 5h16v11H10l-5 4v-4H4z",
+  trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
+  edit: "M4 20l1-5L15 5l4 4L9 19zM13 7l4 4",
+  info: "M12 11v6M12 7h.01",
+  back: "M10 6l-6 6 6 6M4 12h16",
   google: "M20 12h-8M20 12a8 8 0 11-2.500-5.800",
 } as const;
 
