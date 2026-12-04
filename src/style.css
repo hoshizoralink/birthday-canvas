@@ -1700,27 +1700,30 @@ body.document #credit {
   opacity: 0.6;
 }
 
-/* Kredit: tombol i di layar kecil */
-.info-button {
+/* Kredit di halaman kanvas: footer diganti tombol i di kanan bawah */
+body:not(.document) #credit {
   display: none;
+}
+.info-button {
+  display: inline-flex;
+  position: fixed;
+  right: 14px;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
 }
 .credit-text {
   font-size: 14px;
   line-height: 2;
 }
 @media (max-width: 760px) {
-  body:not(.document) #credit {
-    display: none;
-  }
   .info-button {
-    display: inline-flex;
-    position: fixed;
     right: 10px;
     bottom: calc(max(14px, env(safe-area-inset-bottom)) + 64px);
     width: 34px;
     height: 34px;
-    padding: 0;
-    border-radius: 50%;
   }
   #toast {
     bottom: 124px;

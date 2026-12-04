@@ -9,7 +9,7 @@ Satu halaman untuk dia yang berulang tahun. Bagikan link-nya, lalu biarkan teman
 - 💌 **Tulis surat** di kertas pilihanmu, masukkan ke amplop, lalu cap dengan segel. Saat diklik, amplopnya terbuka.
 - 🖍️ **Gambar sesukamu** dengan krayon, pensil warna, spidol, cat, semprot, dan teks.
 - 🌟 **Tempel stiker** lucu, atau unggah fotomu sendiri dan hapus latar belakangnya.
-- 🖐️ **Angkat, geser, letakkan.** Setiap kiriman bisa dipindahkan, lengkap dengan bunyi *pop*.
+- 🖐️ **Angkat, geser, letakkan.** Susun kanvas sesukamu tanpa mengubah tampilan orang lain, lengkap dengan bunyi *pop*. Kirimanmu sendiri bisa kamu hapus.
 - 📸 **Abadikan momennya.** Potret kanvas, lihat hasilnya, lalu unduh.
 
 ## 🎁 Cara kerjanya

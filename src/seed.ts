@@ -14,6 +14,6 @@ export const DEMO_ITEMS: Item[] = [
   sticker("2", "crown", -330, 170, 66, -12),
   sticker("3", "heart-cat", -560, 60, 80, 5),
   sticker("4", "burger", 560, -60, 66, -6),
-  sticker("5", "book-stack", 250, 300, 66, 4),
+  sticker("5", "book-stack", 430, 300, 66, 4),
   sticker("6", "crayon-box", -220, -330, 66, -8),
 ];

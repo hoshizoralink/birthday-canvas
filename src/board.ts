@@ -133,7 +133,8 @@ addEventListener("keydown", (e) => {
 
 // ---------- Item di kanvas ----------
 const items = new Map<string, { item: Item; el: HTMLElement; added: number }>();
-let trash: HTMLElement | null = null; // hanya ada untuk pemilik halaman
+let trash: HTMLElement | null = null;
+let canRemove: (item: Item) => boolean = () => false;
 let topZ = 1;
 let draggingId: string | null = null;
 
@@ -228,8 +229,9 @@ function confirmRemove(item: Item) {
   );
 }
 
-/** Aktifkan mode pemilik: area buang muncul saat item diseret. */
-export function enableModeration() {
+/** Area buang muncul saat menyeret item yang boleh dihapus (pemilik: semua, pengunjung: miliknya). */
+export function enableModeration(allowed: (item: Item) => boolean) {
+  canRemove = allowed;
   trash = h("div", { id: "trash", "aria-hidden": "true" }, icon("trash"), h("span", {}, "Seret ke sini untuk menghapus"));
   document.body.append(trash);
 }
@@ -269,7 +271,7 @@ function makeDraggable({ item, el }: { item: Item; el: HTMLElement }) {
         const edge = 60;
         if (pointer.x < edge) target.x += 7;
         if (pointer.x > innerWidth - edge) target.x -= 7;
-        if (pointer.y < edge && !overTrash(pointer.x, pointer.y)) target.y += 7;
+        if (pointer.y < edge && !(canRemove(item) && overTrash(pointer.x, pointer.y))) target.y += 7;
         if (pointer.y > innerHeight - edge - 70) target.y -= 7;
         target.x = clamp(target.x, -LIMIT, LIMIT);
         target.y = clamp(target.y, -LIMIT, LIMIT);
@@ -288,11 +290,11 @@ function makeDraggable({ item, el }: { item: Item; el: HTMLElement }) {
         moved = true;
         el.style.zIndex = "1000001";
         el.classList.add("lifted");
-        trash?.classList.add("show");
+        if (canRemove(item)) trash?.classList.add("show");
       }
       if (moved) el.style.setProperty("--sway", `${clamp((ev.clientX - lastX) * 0.8, -10, 10)}deg`);
       lastX = ev.clientX;
-      const over = moved && overTrash(ev.clientX, ev.clientY);
+      const over = moved && canRemove(item) && overTrash(ev.clientX, ev.clientY);
       trash?.classList.toggle("over", over);
       el.classList.toggle("trashing", over);
     };
@@ -307,7 +309,7 @@ function makeDraggable({ item, el }: { item: Item; el: HTMLElement }) {
       trash?.classList.remove("show", "over");
       el.style.removeProperty("--sway");
       if (moved && ev.type === "pointerup") void playPop(); // bunyi saat dilepas
-      if (moved && ev.type === "pointerup" && overTrash(ev.clientX, ev.clientY)) {
+      if (moved && ev.type === "pointerup" && canRemove(item) && overTrash(ev.clientX, ev.clientY)) {
         // kembalikan ke tempat semula sambil menunggu konfirmasi
         Object.assign(item, home);
         place(el, item);
@@ -330,7 +332,7 @@ function makeDraggable({ item, el }: { item: Item; el: HTMLElement }) {
   });
 
   el.addEventListener("keydown", (e) => {
-    if (trash && (e.key === "Delete" || e.key === "Backspace")) {
+    if (canRemove(item) && (e.key === "Delete" || e.key === "Backspace")) {
       e.preventDefault();
       return confirmRemove(item);
     }
@@ -408,6 +410,7 @@ export function tidy() {
       item.y = Math.sin(a) * ry;
       el.classList.add("gliding");
       place(el, item);
+      store.hold?.(item); // pengunjung: jangan dikembalikan saat ada kiriman baru
       setTimeout(() => el.classList.remove("gliding"), 700);
     }
     ring++;

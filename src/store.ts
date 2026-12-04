@@ -17,9 +17,11 @@ export interface Item {
 
 export interface Store {
   list(): Promise<Item[]>;
-  add(item: Item): Promise<Item>;
+  add(item: Item, token?: string): Promise<Item>;
   move(item: Item): Promise<void>;
-  remove(item: Item): Promise<void>;
+  remove(item: Item, token?: string): Promise<void>;
+  /** Hanya mode pengunjung: ingat posisi di perangkat ini. */
+  hold?(item: Item): void;
   /** Dipanggil dengan seluruh isi terbaru setiap ada perubahan dari perangkat lain. */
   subscribe(onSync: (items: Item[], requestedAt: number) => void): void;
 }
@@ -52,11 +54,11 @@ function remoteStore(slug: string, pageId: string): Store {
   };
   return {
     list,
-    async add(item) {
+    async add(item, token) {
       const data = { ...item.data };
       if (data.image?.startsWith("data:")) data.image = await uploadImage(`items/${pageId}`, data.image);
       const { error } = await (await sb()).rpc("add_item", {
-        p_slug: slug, p_id: item.id, p_type: item.type, p_x: item.x, p_y: item.y, p_rot: item.rot, p_w: item.w, p_z: item.z, p_data: data,
+        p_slug: slug, p_id: item.id, p_type: item.type, p_x: item.x, p_y: item.y, p_rot: item.rot, p_w: item.w, p_z: item.z, p_data: data, p_token: token ?? null,
       });
       if (error) throw error;
       ping();
@@ -67,9 +69,9 @@ function remoteStore(slug: string, pageId: string): Store {
       if (error) throw error;
       ping();
     },
-    async remove(item) {
+    async remove(item, token) {
       const supabase = await sb();
-      const { error } = await supabase.rpc("delete_item", { p_slug: slug, p_id: item.id });
+      const { error } = await supabase.rpc("delete_item", { p_slug: slug, p_id: item.id, p_token: token ?? null });
       if (error) throw error;
       // file gambarnya ikut dibuang; kegagalan di sini tidak membatalkan penghapusan
       const path = item.data.image?.split(`/object/public/${BUCKET}/`)[1];

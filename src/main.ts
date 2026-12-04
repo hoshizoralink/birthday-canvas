@@ -19,7 +19,7 @@ if (source?.startsWith("https://"))
     ),
   );
 
-/** Di layar kecil footer disembunyikan dan diganti tombol info. */
+/** Di halaman kanvas footer disembunyikan dan diganti tombol info. */
 function creditButton() {
   const button = h(
     "button",
@@ -101,10 +101,7 @@ async function home() {
         "p",
         { class: "muted small" },
         "Ini kanvas demo. Coba saja, isinya hanya tersimpan di browsermu.",
-      ),
-      h(
-        "p",
-        { class: "small" },
+        " · ",
         h("a", { class: "legal", href: "/privacy.html" }, "Kebijakan privasi"),
       ),
     ),
@@ -165,6 +162,7 @@ async function birthday(wanted: string) {
     { renderHero },
     { myPages },
     { mountScreenshotButton },
+    { asVisitor },
   ] = await Promise.all([
     import("./board"),
     import("./dock"),
@@ -172,6 +170,7 @@ async function birthday(wanted: string) {
     import("./hero"),
     import("./pages"),
     import("./screenshot"),
+    import("./visitor"),
   ]);
   // tampilan pemilik; izin sebenarnya tetap diperiksa database
   const user = await currentUser();
@@ -198,9 +197,11 @@ async function birthday(wanted: string) {
         h("span", { class: "label" }, "Dashboard"),
       ),
     );
-    enableModeration();
   }
-  await mountBoard(pageStore(page));
+  // pemilik menyimpan posisi untuk semua orang; pengunjung hanya mengatur tampilannya sendiri
+  const visitor = isOwner ? null : asVisitor(pageStore(page), page.id);
+  enableModeration(visitor ? visitor.canRemove : () => true);
+  await mountBoard(visitor ? visitor.store : pageStore(page));
   if (isOwner)
     toast("Ini halamanmu. Seret kiriman ke tempat sampah untuk menghapusnya.");
 }
