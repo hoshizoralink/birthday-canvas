@@ -99,7 +99,7 @@ export function mountScreenshotButton(slug: string) {
     try {
       const blob = await capture();
       setMode(false);
-      preview(blob, `kado-${slug}-${new Date().toLocaleDateString("sv")}.png`);
+      preview(blob, `birthday-canvas-${slug}-${new Date().toLocaleDateString("sv")}.png`);
     } catch (error) {
       console.error(error);
       setMode(false);

@@ -26,6 +26,6 @@ export const DEFAULTS: PageConfig = {
   photos: [],
 };
 
-export const SITE_NAME = "Kado Kanvas";
+export const SITE_NAME = "Birthday Canvas";
 /** Foto polaroid di homepage, diambil dari folder public/. */
 export const HOME_PHOTO = "hanni.jpg";

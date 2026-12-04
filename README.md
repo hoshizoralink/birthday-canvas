@@ -1,4 +1,4 @@
-# Kado Kanvas
+# Birthday Canvas
 
 Kanvas ucapan ulang tahun online: homepage demo, login Google, dashboard, dan halaman per orang di `/u/<link>`.
 
