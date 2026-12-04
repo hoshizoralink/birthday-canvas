@@ -1,47 +1,40 @@
-# Birthday Canvas
+# 🎂 Birthday Canvas
 
-Kanvas ucapan ulang tahun online: homepage demo, login Google, dashboard, dan halaman per orang di `/u/<link>`.
+**Kado yang tidak dibungkus kertas, tapi diisi ramai-ramai.**
 
-## Menjalankan
+Satu halaman untuk dia yang berulang tahun. Bagikan link-nya, lalu biarkan teman-temannya memenuhi kanvas dengan surat, coretan, dan stiker. Tanpa aplikasi, dan teman yang mengisi tidak perlu akun.
 
-    pnpm install
-    pnpm dev
+## ✨ Apa yang bisa dilakukan di kanvas?
 
-Tanpa `.env` terisi, app berjalan dalam **mode demo**: login palsu, data hanya di browser (IndexedDB). Halaman demo tidak bisa dibuka dari perangkat lain.
+- 💌 **Tulis surat** di kertas pilihanmu, masukkan ke amplop, lalu cap dengan segel. Saat diklik, amplopnya terbuka.
+- 🖍️ **Gambar sesukamu** dengan krayon, pensil warna, spidol, cat, semprot, dan teks.
+- 🌟 **Tempel stiker** lucu, atau unggah fotomu sendiri dan hapus latar belakangnya.
+- 🖐️ **Angkat, geser, letakkan.** Setiap kiriman bisa dipindahkan, lengkap dengan bunyi *pop*.
+- 📸 **Abadikan momennya.** Potret kanvas, lihat hasilnya, lalu unduh.
 
-## Setup online
+## 🎁 Cara kerjanya
 
-1. **Supabase:** buat project, jalankan `supabase/schema.sql` di SQL Editor (tabel `items` versi lama akan dihapus).
-   - Database sudah pernah dipasang? Jangan jalankan ulang `schema.sql`. Jalankan `supabase/update-001-hapus-kiriman.sql` saja.
-2. **Google login:**
-   - Google Cloud Console: buat OAuth Client (Web). Authorized redirect URI = callback URL yang tertera di Supabase > Authentication > Providers > Google.
-   - Tempel Client ID dan Secret di provider Google pada Supabase (jangan di kode).
-   - Supabase > Authentication > URL Configuration: isi Site URL, tambahkan `http://localhost:5173/dashboard` dan `https://domainmu/dashboard` ke Redirect URLs.
-   - Publikasikan OAuth consent screen agar bukan hanya test user yang bisa login.
-3. **.env:** isi `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (bukan secret key), dan `VITE_SOURCE_URL`.
-4. **Vercel:** import repo, isi env yang sama. `vercel.json` sudah mengatur rute `/u/...`.
+1. **Masuk** dengan akun Google.
+2. **Hias halamannya:** nama, ucapan, dan foto dengan gaya polaroid, photo strip, polos, tanpa latar, atau tumpukan.
+3. **Bagikan link-nya** ke teman dan keluarga.
+4. **Lihat kanvasnya terisi.** Kalau ada kiriman iseng, pemilik halaman bisa membuangnya ke tempat sampah.
 
-## Aturan data
-- Maks 2 halaman per akun. Untuk menaikkan (cikal bakal langganan), isi `profiles.page_limit` dari dashboard Supabase.
-- Maks 300 item per halaman, 2 MB per gambar.
-- Siapa pun yang tahu link bisa membaca dan mengisi halaman itu. Halaman tidak bisa didaftar massal.
-- Menghapus halaman menghapus item di database; file gambarnya masih tertinggal di Storage.
+Setiap akun bisa membuat **2 halaman**.
 
-## Belum ada (disimpan untuk nanti)
-Rate limit, kuota upload Storage, hitung mundur, QR code, pilihan latar.
+> **Perlu diingat:** siapa pun yang punya link bisa membaca dan mengisi halaman itu. Bagikan hanya ke orang yang kamu percaya.
 
-## Struktur
-- `src/main.ts` rute; `src/dashboard.ts`, `src/auth.ts`, `src/pages.ts`
-- `src/board.ts` kanvas; `src/store.ts` item; `src/hero.ts` gaya foto
+## 🛠️ Dibuat dengan
 
-## Lisensi
+TypeScript, Vite, dan Supabase. Tanpa framework UI.
 
-Project ini dirilis di bawah **GNU AGPL-3.0** (lihat [LICENSE](LICENSE)). Jika versi yang online diubah, source code di repo ini harus ikut diperbarui.
+## 🙌 Kredit
 
-## Kredit
+- **[Trazo](https://github.com/AdityaKodez/trazo)** oleh Aditya Ojha: inspirasi konsep kanvas, dan stikernya lewat `trazo-stickers` (lisensi MIT, lihat [TRAZO-LICENSE.txt](TRAZO-LICENSE.txt)).
+- **[IMG.LY](https://github.com/imgly/background-removal-js)**: hapus latar belakang dengan `@imgly/background-removal` (lisensi AGPL-3.0).
+- **[modern-screenshot](https://github.com/qq15725/modern-screenshot)**: fitur potret kanvas (lisensi MIT).
 
-- **Trazo** oleh Aditya Ojha: stiker dari [trazo-stickers](https://github.com/AdityaKodez/trazo), lisensi MIT ([TRAZO-LICENSE.txt](TRAZO-LICENSE.txt)). Konsep kanvas terinspirasi dari situsnya.
-- **IMG.LY**: hapus background memakai [@imgly/background-removal](https://github.com/imgly/background-removal-js), lisensi AGPL-3.0. Model AI diunduh dari server IMG.LY saat pertama dipakai.
-- **modern-screenshot**: fitur screenshot kanvas memakai [modern-screenshot](https://github.com/qq15725/modern-screenshot), lisensi MIT.
+## 📄 Lisensi
 
-Foto di `public/` bukan bagian dari lisensi source code.
+Dirilis di bawah **GNU AGPL-3.0** (lihat [LICENSE](LICENSE)). Kalau kamu menjalankan versi yang sudah diubah sebagai layanan online, source code versi itu juga harus kamu buka.
+
+Foto di folder `public/` bukan bagian dari lisensi source code.

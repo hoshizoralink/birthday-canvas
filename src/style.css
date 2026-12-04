@@ -1861,3 +1861,7 @@ body.shooting .back-button {
 body.shooting .shot-button {
   translate: calc(100% + 30px) 0;
 }
+
+/* Nama situs dan link privasi di homepage (syarat verifikasi Google) */
+.hero.headline p.brand { font: 700 28px "Caveat", cursive; margin-bottom: 4px; }
+.hero.headline a.legal { color: var(--muted); text-underline-offset: 3px; pointer-events: auto; }

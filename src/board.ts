@@ -83,7 +83,7 @@ let pinch = 0;
 let lastMove = 0;
 
 viewport.addEventListener("pointerdown", (e) => {
-  if (e.button !== 0 || (e.target as Element).closest(".item")) return;
+  if (e.button !== 0 || (e.target as Element).closest(".item, a")) return;
   viewport.setPointerCapture(e.pointerId);
   touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
   velocity = { x: 0, y: 0 };

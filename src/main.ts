@@ -75,6 +75,7 @@ async function home() {
     h(
       "section",
       { class: "hero headline" },
+      h("p", { class: "brand" }, SITE_NAME),
       h("h1", {}, "Satu halaman, seribu ungkapan untuk dirinya."),
       h(
         "figure",
@@ -100,6 +101,11 @@ async function home() {
         "p",
         { class: "muted small" },
         "Ini kanvas demo. Coba saja, isinya hanya tersimpan di browsermu.",
+      ),
+      h(
+        "p",
+        { class: "small" },
+        h("a", { class: "legal", href: "/privacy.html" }, "Kebijakan privasi"),
       ),
     ),
   );
