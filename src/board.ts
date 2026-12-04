@@ -1,5 +1,7 @@
+import { uuid } from "./uuid";
 import { envelope } from "./envelope";
 import { openLetter } from "./letter";
+import { playPop } from "./sfx";
 import { stickerSvg } from "./stickers";
 import { isSafeImage } from "./backend";
 import type { Item, Store } from "./store";
@@ -238,12 +240,18 @@ const overTrash = (x: number, y: number) => {
   return x > r.left - 20 && x < r.right + 20 && y > r.top - 30 && y < r.bottom + 30;
 };
 
+/** Klik tanpa menyeret: surat dibuka. */
+function activate(item: Item) {
+  if (item.type === "letter") openLetter(item.data);
+}
+
 function makeDraggable({ item, el }: { item: Item; el: HTMLElement }) {
   el.addEventListener("pointerdown", (e) => {
     if (e.button !== 0 || draggingId) return;
     e.preventDefault();
     el.setPointerCapture(e.pointerId);
     draggingId = item.id;
+    void playPop(); // sekali saat diangkat (klik maupun mulai seret), tidak selama digeser
     velocity = { x: 0, y: 0 };
     const start = { x: e.clientX, y: e.clientY };
     // offset kursor terhadap item dalam koordinat dunia
@@ -276,7 +284,7 @@ function makeDraggable({ item, el }: { item: Item; el: HTMLElement }) {
     const move = (ev: PointerEvent) => {
       if (ev.pointerId !== e.pointerId) return;
       pointer = { x: ev.clientX, y: ev.clientY };
-      if (!moved && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) > 5) {
+      if (!moved && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) > (ev.pointerType === "touch" ? 12 : 5)) {
         moved = true;
         el.style.zIndex = "1000001";
         el.classList.add("lifted");
@@ -311,8 +319,8 @@ function makeDraggable({ item, el }: { item: Item; el: HTMLElement }) {
         el.classList.add("settle");
         setTimeout(() => el.classList.remove("settle"), 400);
         save(item);
-      } else if (ev.type === "pointerup" && item.type === "letter") {
-        openLetter(item.data);
+      } else if (ev.type === "pointerup") {
+        activate(item);
       }
     };
     el.addEventListener("pointermove", move);
@@ -325,9 +333,10 @@ function makeDraggable({ item, el }: { item: Item; el: HTMLElement }) {
       e.preventDefault();
       return confirmRemove(item);
     }
-    if ((e.key === "Enter" || e.key === " ") && item.type === "letter") {
+    if ((e.key === "Enter" || e.key === " ") && !e.repeat) {
       e.preventDefault();
-      openLetter(item.data);
+      void playPop();
+      activate(item);
     }
   });
   el.addEventListener("focus", () => {
@@ -353,7 +362,7 @@ function freeSpot(w: number) {
 export async function addItem(type: Item["type"], data: Record<string, string>, w: number): Promise<boolean> {
   const spot = freeSpot(w);
   const item: Item = {
-    id: crypto.randomUUID(),
+    id: uuid(),
     type,
     x: clamp(spot.x, -LIMIT, LIMIT),
     y: clamp(spot.y, -LIMIT, LIMIT),

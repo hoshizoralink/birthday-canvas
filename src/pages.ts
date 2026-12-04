@@ -1,3 +1,4 @@
+import { uuid } from "./uuid";
 import { isSafeImage, online, sb, uploadImage } from "./backend";
 import { PHOTO_STYLES, type PageConfig, type PhotoStyle } from "./config";
 import { run } from "./idb";
@@ -56,7 +57,7 @@ export async function savePage(userId: string, config: PageConfig, slug: string,
     const all = await localRows();
     if (!id && all.some((r) => r.slug === slug)) throw new Error("SLUG_TAKEN");
     if (!id && all.filter((r) => r.owner === userId).length >= MAX_PAGES) throw new Error("PAGE_LIMIT");
-    const saved: Row = { ...row, id: id ?? crypto.randomUUID(), slug, owner: userId };
+    const saved: Row = { ...row, id: id ?? uuid(), slug, owner: userId };
     await run("pages", "readwrite", (s) => s.put(saved));
     return fromRow(saved);
   }

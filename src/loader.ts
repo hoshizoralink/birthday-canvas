@@ -13,7 +13,7 @@ export function watchNavigation() {
   document.addEventListener("click", (e) => {
     if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     const link = (e.target as Element).closest<HTMLAnchorElement>("a[href]");
-    if (!link || link.target || link.origin !== location.origin || link.pathname.includes(".")) return;
+    if (!link || link.target || link.hasAttribute("download") || link.origin !== location.origin || link.pathname.includes(".")) return;
     showLoader("Membuka halaman…");
   });
   // tombol "kembali" bisa memulihkan halaman dengan loader masih terbuka

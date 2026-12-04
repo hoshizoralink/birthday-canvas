@@ -46,8 +46,8 @@ figcaption { font: 700 28px "Caveat", cursive; padding-top: 8px; }
 /* Amplop (ukuran mengikuti lebar kontainer) */
 .envelope { position: relative; width: 100%; aspect-ratio: 3/2; container-type: inline-size; perspective: 900px; }
 .env-back, .env-front, .env-flap { position: absolute; inset: 0; background: var(--env); }
-.env-back { filter: brightness(.82); border-radius: 3cqw; }
-.env-front { z-index: 3; border-radius: 3cqw; clip-path: polygon(0 0, 50% 54%, 100% 0, 100% 100%, 0 100%);
+.env-back { filter: brightness(.82); inset: 0 1px 1px; border-radius: 0 0 3cqw 3cqw; }
+.env-front { z-index: 3; border-radius: 0 0 3cqw 3cqw; clip-path: polygon(0 0, 50% 54%, 100% 0, 100% 100%, 0 100%);
   background: linear-gradient(to top, rgba(255,255,255,.25), transparent 60%), var(--env); }
 .env-flap { z-index: 4; transform-origin: top; clip-path: polygon(0 0, 100% 0, 50% 62%); filter: brightness(.93); }
 .seal { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 46% 54% 50% 50%; background: var(--seal);
@@ -195,8 +195,7 @@ input[type=search] { width: 100%; padding: 9px 14px; border: 1px solid rgba(0,0,
 
 @media (max-width: 760px) {
   #dock { gap: 5px; }
-  #dock .die, #dock .die.icon-only { flex-direction: column; gap: 0; width: calc((100vw - 46px) / 6); max-width: 60px; height: 52px; padding: 0; font-size: 9.5px; border-radius: 14px; }
-  #dock .die.icon-only .label { display: block; }
+  #dock .die, #dock .die.icon-only { width: calc((100vw - 46px) / 6); max-width: 54px; height: 50px; padding: 0; border-radius: 16px; }
 }
 @media (max-width: 640px) {
   .modal { padding: 16px; }
@@ -351,3 +350,38 @@ body.document #credit { position: static; text-align: center; padding-bottom: 12
   .info-button { display: inline-flex; position: fixed; right: 10px; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 64px); width: 34px; height: 34px; padding: 0; border-radius: 50%; }
   #toast { bottom: 124px; }
 }
+
+/* Screenshot kanvas */
+.shot-button { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px; z-index: 5; width: 42px; height: 42px; padding: 0; border-radius: 50%; justify-content: center; }
+.shot-button:disabled { opacity: .5; cursor: wait; }
+.shot-modal { width: min(1200px, calc(100vw - 20px)); height: min(860px, calc(100dvh - 20px)); text-align: center; }
+.shot-modal[open] { display: flex; flex-direction: column; }
+.shot-modal .modal-body { flex: 1; min-height: 0; }
+.shot { display: block; flex: 1; min-height: 0; width: 100%; object-fit: contain; background: rgba(31,30,27,.06); border-radius: 12px; box-shadow: 0 0 0 1px rgba(0,0,0,.1), 0 10px 24px -12px rgba(0,0,0,.35); }
+.shot-modal .actions { justify-content: center; }
+.shot-modal a.btn { text-decoration: none; }
+.shot-bar { display: flex; position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); translate: -50%; z-index: 7; gap: 10px; white-space: nowrap; }
+.shot-bar .die { height: 48px; }
+
+/* Layar kecil: tombol di kanvas cukup ikon (nama tetap terbaca lewat aria-label) */
+@media (max-width: 760px) {
+  :is(#dock, .shot-bar, .topbar) .die .label, .back-button .label { display: none; }
+  .back-button, .shot-bar .die, .topbar a.die { width: 48px; padding: 0; }
+  .back-button { width: 42px; border-radius: 50%; }
+}
+
+/* Mode memotret: tombol meluncur keluar layar, bilah tangkap meluncur naik */
+:is(#dock, #hint, #credit, #toast, .back-button, .info-button, .shot-button, .shot-bar) {
+  transition: translate .4s var(--out), transform .3s var(--out), opacity .3s, visibility 0s; }
+body:not(.shooting) .shot-bar,
+body.shooting :is(#dock, #hint, #credit, #toast, .back-button, .info-button, .shot-button) {
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: translate .4s var(--out), transform .3s var(--out), opacity .3s, visibility 0s .4s; }
+body:not(.shooting) .shot-bar { translate: -50% calc(100% + 40px); }
+body.shooting #dock { translate: -50% calc(100% + 40px); }
+body.shooting :is(#hint, #toast) { translate: -50% 140px; }
+body.shooting #credit { translate: 0 120px; }
+@media (max-width: 1100px) { body.shooting #credit { translate: calc(100% + 30px) 0; } }
+body.shooting .info-button { translate: 0 160px; }
+body.shooting .back-button { translate: calc(-100% - 30px) 0; }
+body.shooting .shot-button { translate: calc(100% + 30px) 0; }

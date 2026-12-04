@@ -42,5 +42,6 @@ Project ini dirilis di bawah **GNU AGPL-3.0** (lihat [LICENSE](LICENSE)). Jika v
 
 - **Trazo** oleh Aditya Ojha: stiker dari [trazo-stickers](https://github.com/AdityaKodez/trazo), lisensi MIT ([TRAZO-LICENSE.txt](TRAZO-LICENSE.txt)). Konsep kanvas terinspirasi dari situsnya.
 - **IMG.LY**: hapus background memakai [@imgly/background-removal](https://github.com/imgly/background-removal-js), lisensi AGPL-3.0. Model AI diunduh dari server IMG.LY saat pertama dipakai.
+- **modern-screenshot**: fitur screenshot kanvas memakai [modern-screenshot](https://github.com/qq15725/modern-screenshot), lisensi MIT.
 
 Foto di `public/` bukan bagian dari lisensi source code.

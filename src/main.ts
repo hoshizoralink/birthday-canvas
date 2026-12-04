@@ -111,9 +111,9 @@ async function home() {
         ? [
             h(
               "a",
-              { class: "die pink", href: "/dashboard" },
+              { class: "die pink", href: "/dashboard", "aria-label": "Dashboard" },
               icon("user"),
-              "Dashboard",
+              h("span", { class: "label" }, "Dashboard"),
             ),
           ]
         : [
@@ -158,12 +158,14 @@ async function birthday(wanted: string) {
     { pageStore },
     { renderHero },
     { myPages },
+    { mountScreenshotButton },
   ] = await Promise.all([
     import("./board"),
     import("./dock"),
     import("./store"),
     import("./hero"),
     import("./pages"),
+    import("./screenshot"),
   ]);
   // tampilan pemilik; izin sebenarnya tetap diperiksa database
   const user = await currentUser();
@@ -180,13 +182,14 @@ async function birthday(wanted: string) {
     text: `Isi kanvas ulang tahun ${page.name} yuk!`,
   });
   creditButton();
+  mountScreenshotButton(page.slug);
   if (isOwner) {
     document.body.append(
       h(
         "a",
-        { class: "die white back-button", href: "/dashboard" },
+        { class: "die white back-button", href: "/dashboard", "aria-label": "Dashboard" },
         icon("back"),
-        "Dashboard",
+        h("span", { class: "label" }, "Dashboard"),
       ),
     );
     enableModeration();

@@ -1,3 +1,4 @@
+import { uuid } from "./uuid";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -17,7 +18,7 @@ export function isSafeImage(src: unknown): src is string {
 
 export async function uploadImage(folder: string, dataUrl: string) {
   const blob = await (await fetch(dataUrl)).blob();
-  const path = `${folder}/${crypto.randomUUID()}.${blob.type.split("/")[1]}`;
+  const path = `${folder}/${uuid()}.${blob.type.split("/")[1]}`;
   const supabase = await sb();
   const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: blob.type });
   if (error) throw error;

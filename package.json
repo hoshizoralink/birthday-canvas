@@ -12,6 +12,7 @@
   "dependencies": {
     "@imgly/background-removal": "1.7.0",
     "@supabase/supabase-js": "^2.120.0",
+    "modern-screenshot": "^4.7.0",
     "onnxruntime-web": "1.21.0",
     "trazo-stickers": "^0.6.0"
   },
