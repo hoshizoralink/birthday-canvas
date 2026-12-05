@@ -1868,3 +1868,33 @@ body.shooting .shot-button {
 /* Nama situs dan link privasi di homepage (syarat verifikasi Google) */
 .hero.headline p.brand { font: 700 28px "Caveat", cursive; margin-bottom: 4px; }
 .hero.headline a.legal { color: var(--muted); text-underline-offset: 3px; pointer-events: auto; }
+
+/* latar abu muda selama foto masih diunduh */
+.hero .frame:not(.frame-cutout) .photo img { background: #f1ede4; }
+
+/* Amplop putih: garis hitam supaya tidak menyatu dengan kertas latar */
+.env-putih { --line: max(1px, 0.8cqw); }
+.env-putih .env-back { border: var(--line) solid #1f1e1b; }
+.env-putih .env-front::before,
+.env-putih .env-front::after,
+.env-putih .env-flap::before,
+.env-putih .env-flap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.env-putih .env-front::before {
+  border: var(--line) solid #1f1e1b;
+  border-top: 0;
+  border-radius: inherit;
+}
+.env-putih .env-front::after {
+  background: #1f1e1b;
+  clip-path: polygon(0 0, 50% 54%, 100% 0, 100% calc(var(--line) * 1.4), 50% calc(54% + var(--line) * 1.4), 0 calc(var(--line) * 1.4));
+}
+.env-putih .env-flap::before { border-top: var(--line) solid #1f1e1b; }
+.env-putih .env-flap::after {
+  background: #1f1e1b;
+  clip-path: polygon(0 0, 50% calc(62% - var(--line) * 1.4), 100% 0, 100% calc(var(--line) * 1.4), 50% 62%, 0 calc(var(--line) * 1.4));
+}
+.choices.dots button[title="Putih"] { box-shadow: inset 0 0 0 2px #1f1e1b; }

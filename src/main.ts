@@ -1,7 +1,7 @@
 import { authModal, currentUser } from "./auth";
 import { HOME_PHOTO, SITE_NAME } from "./config";
 import { icon } from "./icons";
-import { hideLoader, watchNavigation } from "./loader";
+import { hideLoader, imagesReady, watchNavigation } from "./loader";
 import { h, modal, toast } from "./ui";
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -147,6 +147,7 @@ async function home() {
     text: "Bikin kanvas ucapan ulang tahun di sini:",
   });
   await mountBoard(localStore("home-demo", DEMO_ITEMS));
+  await imagesReady($("world"));
   if (!user && new URLSearchParams(location.search).has("login"))
     authModal("login");
 }
@@ -202,6 +203,7 @@ async function birthday(wanted: string) {
   const visitor = isOwner ? null : asVisitor(pageStore(page), page.id);
   enableModeration(visitor ? visitor.canRemove : () => true);
   await mountBoard(visitor ? visitor.store : pageStore(page));
+  await imagesReady($("world"));
   if (isOwner)
     toast("Ini halamanmu. Seret kiriman ke tempat sampah untuk menghapusnya.");
 }

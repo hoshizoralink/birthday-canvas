@@ -16,11 +16,21 @@ export function isSafeImage(src: unknown): src is string {
   return Boolean(url) && src.startsWith(`${url!.replace(/\/$/, "")}/storage/v1/object/public/${BUCKET}/`);
 }
 
+/** Buang file lama milik sendiri. Kegagalan tidak membatalkan aksi utamanya. */
+export async function removeImages(urls: string[], folder: string) {
+  const paths = urls
+    .map((url) => url.split(`/object/public/${BUCKET}/`)[1])
+    .filter((path): path is string => Boolean(path?.startsWith(`${folder}/`)));
+  if (!paths.length) return;
+  const { error } = await (await sb()).storage.from(BUCKET).remove(paths);
+  if (error) console.error(error);
+}
+
 export async function uploadImage(folder: string, dataUrl: string) {
   const blob = await (await fetch(dataUrl)).blob();
   const path = `${folder}/${uuid()}.${blob.type.split("/")[1]}`;
   const supabase = await sb();
-  const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: blob.type });
+  const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: blob.type, cacheControl: "31536000" });
   if (error) throw error;
   return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 }

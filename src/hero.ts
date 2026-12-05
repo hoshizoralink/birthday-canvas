@@ -4,7 +4,7 @@ import { h } from "./ui";
 
 function photo(src: string | undefined) {
   const box = h("div", { class: "photo" });
-  if (src) box.append(h("img", { src, alt: "", draggable: "false" }));
+  if (src) box.append(h("img", { src, alt: "", draggable: "false", fetchpriority: "high" }));
   else box.innerHTML = stickerSvg("party-popper") ?? stickerSvg("crown") ?? "";
   return box;
 }

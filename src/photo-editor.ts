@@ -4,7 +4,7 @@ import { choices, h, modal } from "./ui";
 // Rasio bingkai per template (lebar/tinggi). null = ikut foto asli, bisa dipilih.
 const FRAME: Record<PhotoStyle, number | null> = { polaroid: 1, stack: 1, strip: 4 / 3, plain: null, cutout: null };
 const MAX_SIDE: Record<PhotoStyle, number> = { polaroid: 900, stack: 900, strip: 900, plain: 1600, cutout: 1600 };
-const MAX_BYTES = 1_900_000; // batas bucket 2 MB
+const MAX_BYTES = 600_000; // kecil supaya cepat tampil di jaringan lambat (batas bucket 2 MB)
 
 const RATIOS = [["asli", "Asli", 0], ["1", "1:1", 1], ["45", "4:5", 4 / 5], ["169", "16:9", 16 / 9]] as const;
 

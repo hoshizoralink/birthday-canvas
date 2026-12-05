@@ -1,5 +1,5 @@
 import { uuid } from "./uuid";
-import { isSafeImage, online, sb, uploadImage } from "./backend";
+import { isSafeImage, online, removeImages, sb, uploadImage } from "./backend";
 import { PHOTO_STYLES, type PageConfig, type PhotoStyle } from "./config";
 import { run } from "./idb";
 
@@ -61,15 +61,37 @@ export async function savePage(userId: string, config: PageConfig, slug: string,
     await run("pages", "readwrite", (s) => s.put(saved));
     return fromRow(saved);
   }
+  const before = id ? await photosOf(id) : [];
   const table = (await sb()).from("pages");
   const query = id ? table.update(row).eq("id", id) : table.insert({ ...row, slug });
   const { data, error } = await query.select("id,slug,name,title,subtitle,caption,photo_style,photos").single();
   if (error) throw new Error(error.code === "23505" ? "SLUG_TAKEN" : error.message);
+  await dropUnused(userId, before);
   return fromRow(data as Row);
+}
+
+async function photosOf(id: string): Promise<string[]> {
+  const { data, error } = await (await sb()).from("pages").select("photos").eq("id", id).single();
+  if (error) throw error;
+  return data.photos ?? [];
+}
+
+/** Hapus foto yang tidak lagi dipakai halaman mana pun milik user ini. */
+async function dropUnused(userId: string, candidates: string[]) {
+  if (!candidates.length) return;
+  try {
+    const used = new Set((await myPages(userId)).flatMap((page) => page.photos));
+    await removeImages(candidates.filter((url) => !used.has(url)), `pages/${userId}`);
+  } catch (error) {
+    console.error(error);
+  }
 }
 
 export async function deletePage(id: string) {
   if (!online) return void (await run("pages", "readwrite", (s) => s.delete(id)));
-  const { error } = await (await sb()).from("pages").delete().eq("id", id);
+  const supabase = await sb();
+  const before = await photosOf(id);
+  const { data, error } = await supabase.from("pages").delete().eq("id", id).select("owner").single();
   if (error) throw error;
+  await dropUnused(data.owner, before);
 }

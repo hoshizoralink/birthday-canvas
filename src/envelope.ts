@@ -22,6 +22,7 @@ export const ENVELOPES = {
   biru: ["#8fb8ea", "Biru"],
   hijau: ["#a8cf9a", "Hijau"],
   ungu: ["#bda9e6", "Ungu"],
+  putih: ["#ffffff", "Putih"],
 } as const;
 
 // Ikon segel orisinal, viewBox 24x24
@@ -50,10 +51,11 @@ export function seal(id: string) {
 }
 
 export function envelope(data: Record<string, string>, paper?: Node) {
-  const [color] = ENVELOPES[pick(ENVELOPES, data.envelope)];
+  const id = pick(ENVELOPES, data.envelope);
+  const [color] = ENVELOPES[id];
   return h(
     "div",
-    { class: "envelope", style: `--env:${color}` },
+    { class: `envelope env-${id}`, style: `--env:${color}` },
     h("div", { class: "env-back" }),
     paper ?? null,
     h("div", { class: "env-front" }),

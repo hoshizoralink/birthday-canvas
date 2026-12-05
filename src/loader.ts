@@ -8,6 +8,12 @@ export function showLoader(message = "Menyiapkan kanvas…") {
 
 export const hideLoader = () => el().classList.add("done");
 
+/** Tunggu gambar di dalam elemen siap tampil; jaringan lambat tidak ditunggu selamanya. */
+export function imagesReady(root: Element, timeout = 12000) {
+  const all = Promise.allSettled([...root.querySelectorAll("img")].map((img) => img.decode()));
+  return Promise.race([all, new Promise((done) => setTimeout(done, timeout))]);
+}
+
 /** Tampilkan loader saat pindah ke halaman lain di situs ini. */
 export function watchNavigation() {
   document.addEventListener("click", (e) => {
